@@ -1,0 +1,28 @@
+{
+  "name": "leak-guard",
+  "version": "1.0.0",
+  "description": "LeakGuard is a tool by which you can check whether your account has been ever leaked and see the safety meeasures to prevent future breaches.",
+  "keywords": [
+    "leakguard"
+  ],
+  "homepage": "https://github.com/as-designer/leak-guard#readme",
+  "bugs": {
+    "url": "https://github.com/as-designer/leak-guard/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/as-designer/leak-guard.git"
+  },
+  "license": "MIT",
+  "author": "Akshar Singh",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  }
+}
