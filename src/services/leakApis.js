@@ -1,12 +1,12 @@
 import crypto from 'crypto';
 
 /**
- * Scan an email or username across XposedOrNot and LeakCheck Public APIs.
- * Both are keyless and free for public threat intelligence.
+ * Scan an email or username across multiple free threat intelligence APIs
+ * and merge the results into a single unified list.
  */
 export async function checkBreaches(query) {
     const cleanQuery = query.trim().toLowerCase();
-    let breaches = [];
+    let breachesSet = new Set();
     let riskScore = 0;
 
     // 1. Fetch from XposedOrNot API
@@ -15,7 +15,10 @@ export async function checkBreaches(query) {
         if (xorRes.ok) {
             const xorData = await xorRes.json();
             if (xorData.ExposedBreaches?.breaches) {
-                breaches = [...new Set([...breaches, ...xorData.ExposedBreaches.breaches])];
+                // XposedOrNot sometimes returns nested arrays or string arrays
+                const rawXor = xorData.ExposedBreaches.breaches;
+                const flatXor = Array.isArray(rawXor) ? rawXor.flat() : [rawXor];
+                flatXor.forEach(b => breachesSet.add(b));
             }
             if (xorData.Risk?.risk) {
                 riskScore = Math.max(riskScore, xorData.Risk.risk);
@@ -25,16 +28,18 @@ export async function checkBreaches(query) {
         console.error("XposedOrNot API fetch error:", err.message);
     }
 
-    // 2. Fetch from LeakCheck Public API
+    // 2. Fetch from LeakCheck Public API (Correct endpoint: https://leakcheck.io/api/public?check=...)
     try {
         const lcRes = await fetch(`https://leakcheck.io/api/public?check=${encodeURIComponent(cleanQuery)}`);
         if (lcRes.ok) {
             const lcData = await lcRes.json();
             if (lcData.success && lcData.sources && Array.isArray(lcData.sources)) {
-                const lcBreaches = lcData.sources.map(s => s.name || s);
-                breaches = [...new Set([...breaches, ...lcBreaches])];
-                if (breaches.length > 0 && riskScore === 0) {
-                    riskScore = 40; // Default baseline risk metric if flagged
+                lcData.sources.forEach(s => {
+                    const sourceName = typeof s === 'string' ? s : (s.name || JSON.stringify(s));
+                    breachesSet.add(sourceName);
+                });
+                if (breachesSet.size > 0 && riskScore === 0) {
+                    riskScore = 45; // Baseline risk flag if found in secondary lists
                 }
             }
         }
@@ -42,20 +47,20 @@ export async function checkBreaches(query) {
         console.error("LeakCheck Public API fetch error:", err.message);
     }
 
+    const breaches = Array.from(breachesSet);
+
     return {
         query: cleanQuery,
         breachCount: breaches.length,
         breaches,
-        riskScore
+        riskScore: riskScore || (breaches.length > 0 ? 50 : 0)
     };
 }
 
 /**
  * Audit a password securely using the HIBP Pwned Passwords API via k-anonymity.
- * Only the first 5 characters of the SHA-1 hash are sent externally.
  */
 export async function checkPasswordPwned(plainPassword) {
-    // Generate SHA-1 hash locally
     const shasum = crypto.createHash('sha1');
     shasum.update(plainPassword);
     const sha1Hash = shasum.digest('hex').toUpperCase();
