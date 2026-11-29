@@ -15,9 +15,6 @@ const __dirname = path.dirname(__filename);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// In-memory cache to prevent hitting external rate limits during judging
-const responseCache = new Map();
-
 // --- API ENDPOINT: MAIN BREACH & AI SCANNER ---
 app.post('/api/check', async (req, res) => {
     const { query } = req.body;
@@ -28,13 +25,8 @@ app.post('/api/check', async (req, res) => {
 
     const cleanQuery = query.trim().toLowerCase();
 
-    // Check cache first
-    if (responseCache.has(cleanQuery)) {
-        return res.json(responseCache.get(cleanQuery));
-    }
-
     try {
-        // 1. Fetch threat data using the modular leakApis service
+        // 1. Fetch threat data using the modular leakApis service (No cache, live query)
         const scanResult = await checkBreaches(cleanQuery);
         const { breaches, riskScore } = scanResult;
 
@@ -101,7 +93,6 @@ app.post('/api/check', async (req, res) => {
             actionPlan
         };
 
-        responseCache.set(cleanQuery, payload);
         res.json(payload);
 
     } catch (error) {
