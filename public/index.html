@@ -24,14 +24,38 @@
       <h1>Check Your Data Leaks Instantly</h1>
       <p class="subtitle">Uncover exposed accounts and get an AI-powered recovery plan in seconds.</p>
       
-      <div class="search-box">
-        <input type="text" id="searchInput" placeholder="Enter email address or username...">
-        <button id="searchBtn">Scan Now</button>
+      <div class="scan-sections">
+        <div class="card scan-section">
+          <label for="mobileInput">Mobile number</label>
+          <div class="input-action-row">
+            <input type="tel" id="mobileInput" placeholder="Enter mobile number" autocomplete="tel">
+            <button type="button" id="mobileBtn">Check Mobile</button>
+          </div>
+          <p id="mobileResult" class="section-result"></p>
+        </div>
+
+        <div class="card scan-section">
+          <label for="searchInput">Email address or username</label>
+          <div class="input-action-row">
+            <input type="text" id="searchInput" placeholder="Enter email address or username" autocomplete="username">
+            <button type="button" id="searchBtn">Scan Account</button>
+          </div>
+          <p id="accountResult" class="section-result"></p>
+        </div>
+
+        <div class="card scan-section">
+          <label for="passwordInput">Password</label>
+          <div class="input-action-row">
+            <input type="password" id="passwordInput" placeholder="Enter password" autocomplete="current-password">
+            <button type="button" id="passwordBtn">Check Password</button>
+          </div>
+          <p id="passwordResult" class="section-result"></p>
+        </div>
       </div>
 
       <div id="resultsContainer">
         <div class="card" style="text-align: center; color: var(--text-muted);">
-          Enter an email above to initiate a live multi-database scan.
+          Enter your details above to initiate a live scan.
         </div>
       </div>
     </div>
@@ -70,7 +94,7 @@
   </main>
 
   <footer>
-    <p>Copyright 2026 LeakGuard • Built for GenHacks</p>
+    <p>Copyright 2026 LeakGuard | Built for GenHacks</p>
   </footer>
 
   <script src="app.js"></script>

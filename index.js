@@ -31,7 +31,7 @@ app.post('/api/check', async (req, res) => {
         const { breaches, riskScore } = scanResult;
 
         // 2. Generate AI Action Plan with Groq (Primary) & Gemini (Backup Fallback)
-        let actionPlan = "• Immediately update passwords across all sensitive accounts.\n• Activate Two-Factor Authentication (2FA) via an authenticator app.\n• Monitor accounts for unexpected login alerts or activity.";
+        let actionPlan = "- Immediately update passwords across all sensitive accounts.\n- Activate Two-Factor Authentication (2FA) via an authenticator app.\n- Monitor accounts for unexpected login alerts or activity.";
 
         const aiPrompt = breaches.length > 0
             ? `A user's account was found in these data breaches: ${JSON.stringify(breaches.slice(0, 6))}. Provide 3 short, high-priority, actionable cybersecurity remediation steps in clean bullet points for a teenager/young adult.`
