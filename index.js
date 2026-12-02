@@ -37,6 +37,7 @@ app.post('/api/check', async (req, res) => {
             breaches,
             riskScore,
             sources: scanResult.sources,
+            rawResponses: scanResult.rawResponses,
             actionPlan: breaches.length > 0
                 ? '- Change passwords for affected accounts.\n- Enable two-factor authentication.\n- Monitor for unusual account activity.'
                 : '- No known public leaks were found.\n- Use unique passwords for every account.\n- Enable two-factor authentication.'

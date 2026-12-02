@@ -36,10 +36,16 @@ export async function checkBreaches(query) {
 
     const encodedQuery = encodeURIComponent(cleanQuery);
 
+    let leakCheckRawResponse = '';
+    let xposedRawResponse = '';
+
     try {
         const leakCheckResponse = await fetch(`https://leakcheck.io/api/public?check=${encodedQuery}`);
+        leakCheckRawResponse = await leakCheckResponse.text();
+        console.log('[Raw Response] LeakCheck:', leakCheckRawResponse);
+
         if (leakCheckResponse.ok) {
-            const leakCheckData = await leakCheckResponse.json();
+            const leakCheckData = JSON.parse(leakCheckRawResponse);
             if (leakCheckData?.success) {
                 addBreaches(leakCheckBreaches, leakCheckData.sources);
             }
@@ -50,8 +56,11 @@ export async function checkBreaches(query) {
 
     try {
         const xposedResponse = await fetch(`https://api.xposedornot.com/v1/check-email/${encodedQuery}`);
+        xposedRawResponse = await xposedResponse.text();
+        console.log('[Raw Response] XposedOrNot:', xposedRawResponse);
+
         if (xposedResponse.ok) {
-            const xposedData = await xposedResponse.json();
+            const xposedData = JSON.parse(xposedRawResponse);
             addBreaches(xposedBreaches, xposedData?.breaches);
             addBreaches(xposedBreaches, xposedData?.ExposedBreaches);
             addBreaches(xposedBreaches, xposedData?.ExposedBreaches?.breaches);
@@ -70,6 +79,10 @@ export async function checkBreaches(query) {
         sources: {
             leakCheck: [...new Set(leakCheckBreaches)],
             xposedOrNot: [...new Set(xposedBreaches)]
+        },
+        rawResponses: {
+            leakCheck: leakCheckRawResponse,
+            xposedOrNot: xposedRawResponse
         }
     };
 }
