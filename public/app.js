@@ -39,28 +39,24 @@ document.addEventListener('DOMContentLoaded', () => {
         element.textContent = '';
     };
 
-    const validateMobile = () => {
+    const validateMobile = (showError = false) => {
         const mobile = mobileInput.value.trim();
         if (!mobile) {
-            mobileBtn.disabled = true;
-            showValidation(mobileResult, 'Mobile number is required.');
+            if (showError) showValidation(mobileResult, 'Mobile number is required.');
             return false;
         }
         if (!/^\+?[0-9 ()-]{7,20}$/.test(mobile)) {
-            mobileBtn.disabled = true;
-            showValidation(mobileResult, 'The mobile number data type does not match. Enter numbers only, with an optional + prefix.');
+            if (showError) showValidation(mobileResult, 'The mobile number data type does not match. Enter numbers only.');
             return false;
         }
-        mobileBtn.disabled = false;
         clearValidation(mobileResult);
         return true;
     };
 
-    const validateAccount = () => {
+    const validateAccount = (showError = false) => {
         const query = searchInput.value.trim();
         if (!query) {
-            searchBtn.disabled = true;
-            showValidation(accountResult, 'Email address or username is required.');
+            if (showError) showValidation(accountResult, 'Email address or username is required.');
             return false;
         }
 
@@ -69,44 +65,39 @@ document.addEventListener('DOMContentLoaded', () => {
         const validUsername = /^[A-Za-z0-9._-]{3,30}$/.test(query);
 
         if ((isEmail && !validEmail) || (!isEmail && !validUsername)) {
-            searchBtn.disabled = true;
-            showValidation(accountResult, 'The email or username data type does not match.');
+            if (showError) showValidation(accountResult, 'The email or username data type does not match.');
             return false;
         }
 
-        searchBtn.disabled = false;
         clearValidation(accountResult);
         return true;
     };
 
-    const validatePassword = () => {
+    const validatePassword = (showError = false) => {
         const password = passwordInput.value;
         if (!password) {
-            passwordBtn.disabled = true;
-            showValidation(passwordResult, 'Password is required.');
+            if (showError) showValidation(passwordResult, 'Password is required.');
             return false;
         }
         if (password.length < 8) {
-            passwordBtn.disabled = true;
-            showValidation(passwordResult, 'The password data type does not match. Use at least 8 characters.');
+            if (showError) showValidation(passwordResult, 'The password data type does not match. Use at least 8 characters.');
             return false;
         }
 
-        passwordBtn.disabled = false;
         clearValidation(passwordResult);
         return true;
     };
 
-    mobileInput.addEventListener('input', validateMobile);
-    searchInput.addEventListener('input', validateAccount);
-    passwordInput.addEventListener('input', validatePassword);
+    mobileInput.addEventListener('input', () => validateMobile(false));
+    searchInput.addEventListener('input', () => validateAccount(false));
+    passwordInput.addEventListener('input', () => validatePassword(false));
 
-    validateMobile();
-    validateAccount();
-    validatePassword();
+    clearValidation(mobileResult);
+    clearValidation(accountResult);
+    clearValidation(passwordResult);
 
     searchBtn.addEventListener('click', async () => {
-        if (!validateAccount()) return;
+        if (!validateAccount(true)) return;
         const query = searchInput.value.trim();
         if (!query) {
             showValidation(accountResult, 'Email address or username is required.');
@@ -134,6 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="card">
             <h3>Scan Result for: <code>${data.query}</code></h3>
             <p class="badge-safe">No public data breaches found! Your account looks secure.</p>
+            ${renderSourceResults(data.sources)}
           </div>
         `;
                 actionPlanText.innerText = "No immediate remediation needed. Maintain strong, unique passwords and enable 2FA across your main accounts.";
@@ -142,10 +134,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultsContainer.innerHTML = `
           <div class="card">
             <h3>Scan Result for: <code>${data.query}</code></h3>
-            <p class="badge-danger">Found in ${data.breachCount} data breach(es):</p>
+            <p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p>
             <ul style="margin-top: 0.75rem; padding-left: 1.25rem; color: var(--text-muted);">
               ${breachListHtml}
             </ul>
+            ${renderSourceResults(data.sources)}
           </div>
         `;
                 actionPlanText.innerText = data.actionPlan;
@@ -157,14 +150,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     mobileBtn.addEventListener('click', () => {
-        if (!validateMobile()) return;
+        if (!validateMobile(true)) return;
         const mobile = mobileInput.value.trim();
         mobileResult.className = 'section-result badge-safe';
         mobileResult.textContent = `Mobile number ${mobile} is ready for a separate leak lookup.`;
     });
 
     passwordBtn.addEventListener('click', async () => {
-        if (!validatePassword()) return;
+        if (!validatePassword(true)) return;
         const password = passwordInput.value;
         passwordResult.className = 'section-result';
         passwordResult.textContent = 'Checking password securely...';
@@ -192,4 +185,21 @@ document.addEventListener('DOMContentLoaded', () => {
             passwordResult.textContent = `Error: ${error.message}`;
         }
     });
+
+    const renderSourceResults = (sources = {}) => {
+        const renderSource = (title, values) => {
+            const uniqueValues = [...new Set((values || []).map(value => String(value)))];
+            if (uniqueValues.length === 0) {
+                return `<p><strong>${title}:</strong> No breaches returned.</p>`;
+            }
+            return `<p><strong>${title}:</strong> ${uniqueValues.join(', ')}</p>`;
+        };
+
+        return `
+          <div style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+            ${renderSource('LeakCheck', sources.leakCheck)}
+            ${renderSource('XposedOrNot', sources.xposedOrNot)}
+          </div>
+        `;
+    };
 });

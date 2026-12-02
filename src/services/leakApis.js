@@ -2,114 +2,75 @@ import crypto from 'crypto';
 
 export async function checkBreaches(query) {
     const cleanQuery = query.trim().toLowerCase();
-    let breachesSet = new Set();
-    let riskScore = 0;
+    const mergedBreaches = new Map();
+    const leakCheckBreaches = [];
+    const xposedBreaches = [];
 
-    console.log(`\n========================================`);
-    console.log(`[LeakGuard] Starting scan for: "${cleanQuery}"`);
-    console.log(`========================================`);
+    const addBreaches = (target, value) => {
+        if (!value) return;
 
-    // 1. XposedOrNot API
-    try {
-        const xorUrl = `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(cleanQuery)}`;
-        console.log(`Fetching XposedOrNot...`);
-        const xorRes = await fetch(xorUrl);
-
-        console.log(`XposedOrNot status: ${xorRes.status}`);
-        if (xorRes.ok) {
-            const xorData = await xorRes.json();
-            console.log(`XposedOrNot Data received:`, JSON.stringify(xorData).substring(0, 200) + '...');
-
-            if (xorData.ExposedBreaches?.breaches) {
-                const rawXor = xorData.ExposedBreaches.breaches;
-                const flatXor = Array.isArray(rawXor) ? rawXor.flat() : [rawXor];
-                flatXor.forEach(b => breachesSet.add(b));
-            }
-            if (xorData.Risk?.risk) {
-                riskScore = Math.max(riskScore, xorData.Risk.risk);
-            }
-        } else {
-            const errText = await xorRes.text();
-            console.log(`XposedOrNot error body:`, errText);
+        if (Array.isArray(value)) {
+            value.forEach(item => addBreaches(target, item));
+            return;
         }
-    } catch (err) {
-        console.error("XposedOrNot fetch exception:", err.message);
-    }
 
-    // 2. LeakCheck Public API
-    try {
-        const lcUrl = `https://leakcheck.io/api/public?check=${encodeURIComponent(cleanQuery)}`;
-        console.log(`Fetching LeakCheck Public API...`);
-        const lcRes = await fetch(lcUrl);
-
-        console.log(`LeakCheck status: ${lcRes.status}`);
-        if (lcRes.ok) {
-            const lcData = await lcRes.json();
-            console.log(`LeakCheck Data received:`, JSON.stringify(lcData).substring(0, 200) + '...');
-
-            if (lcData.success && lcData.sources && Array.isArray(lcData.sources)) {
-                lcData.sources.forEach(s => {
-                    const sourceName = typeof s === 'string' ? s : (s.name || JSON.stringify(s));
-                    breachesSet.add(sourceName);
-                });
-                if (breachesSet.size > 0 && riskScore === 0) {
-                    riskScore = 40;
-                }
+        if (typeof value === 'string') {
+            const name = value.trim();
+            if (name) {
+                target.push(name);
+                const key = name.toLowerCase();
+                if (!mergedBreaches.has(key)) mergedBreaches.set(key, name);
             }
-        } else {
-            const errText = await lcRes.text();
-            console.log(`LeakCheck error body:`, errText);
+            return;
         }
-    } catch (err) {
-        console.error("LeakCheck fetch exception:", err.message);
-    }
 
-    // 3. Have I Been Pwned (HIBP) Account Breach Lookup
-    if (process.env.HIBP_API_KEY) {
-        try {
-            const hibpUrl = `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(cleanQuery)}?truncateResponse=false`;
-            console.log(`Fetching HIBP Breached Account API...`);
-
-            const hibpRes = await fetch(hibpUrl, {
-                headers: {
-                    "hibp-api-key": process.env.HIBP_API_KEY.trim(),
-                    "user-agent": "LeakGuard-Hackathon-Tool"
-                }
-            });
-
-            console.log(`HIBP status: ${hibpRes.status}`);
-            if (hibpRes.ok) {
-                const hibpData = await hibpRes.json();
-                console.log(`HIBP Data received:`, JSON.stringify(hibpData).substring(0, 200) + '...');
-
-                if (Array.isArray(hibpData)) {
-                    hibpData.forEach(b => {
-                        const breachName = b.Name || b.Title || String(b);
-                        breachesSet.add(breachName);
-                    });
-                }
-            } else if (hibpRes.status === 404) {
-                console.log(`HIBP: Account not found in HIBP database (404).`);
+        if (typeof value === 'object') {
+            const name = value.Name || value.name || value.Title || value.title || value.breachName || value.BreachName;
+            if (name) {
+                addBreaches(target, String(name));
             } else {
-                const errText = await hibpRes.text();
-                console.log(`HIBP error body:`, errText);
+                Object.values(value).forEach(item => addBreaches(target, item));
             }
-        } catch (err) {
-            console.error("HIBP fetch exception:", err.message);
         }
-    } else {
-        console.log(`[Notice] HIBP_API_KEY is missing from your .env file. HIBP email check was skipped.`);
+    };
+
+    const encodedQuery = encodeURIComponent(cleanQuery);
+
+    try {
+        const leakCheckResponse = await fetch(`https://leakcheck.io/api/public?check=${encodedQuery}`);
+        if (leakCheckResponse.ok) {
+            const leakCheckData = await leakCheckResponse.json();
+            if (leakCheckData?.success) {
+                addBreaches(leakCheckBreaches, leakCheckData.sources);
+            }
+        }
+    } catch (error) {
+        console.error('LeakCheck lookup failed:', error.message);
     }
 
-    const breaches = Array.from(breachesSet);
-    console.log(`[Scan Finished] Total unique breaches found: ${breaches.length}`);
-    console.log(`========================================\n`);
+    try {
+        const xposedResponse = await fetch(`https://api.xposedornot.com/v1/check-email/${encodedQuery}`);
+        if (xposedResponse.ok) {
+            const xposedData = await xposedResponse.json();
+            addBreaches(xposedBreaches, xposedData?.breaches);
+            addBreaches(xposedBreaches, xposedData?.ExposedBreaches);
+            addBreaches(xposedBreaches, xposedData?.ExposedBreaches?.breaches);
+        }
+    } catch (error) {
+        console.error('XposedOrNot lookup failed:', error.message);
+    }
+
+    const breaches = Array.from(mergedBreaches.values());
 
     return {
         query: cleanQuery,
         breachCount: breaches.length,
         breaches,
-        riskScore: riskScore || (breaches.length > 0 ? 50 : 0)
+        riskScore: breaches.length > 0 ? Math.min(100, 40 + breaches.length * 10) : 0,
+        sources: {
+            leakCheck: [...new Set(leakCheckBreaches)],
+            xposedOrNot: [...new Set(xposedBreaches)]
+        }
     };
 }
 
