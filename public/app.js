@@ -265,6 +265,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Password check failed.');
 
+            console.groupCollapsed('[Password Audit] Processing steps');
+            (data.steps || []).forEach((step, index) => {
+                console.info(`${index + 1}. ${step}`);
+            });
+            console.groupEnd();
+
             passwordResult.className = data.isPwned
                 ? 'section-result badge-danger'
                 : 'section-result badge-safe';

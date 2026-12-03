@@ -106,10 +106,15 @@ export async function checkPhoneBreaches(phone) {
 }
 
 export async function checkPasswordPwned(plainPassword) {
+    const steps = [
+        'Received password for server-side audit; the raw value is not logged.',
+    ];
     const { createHash } = await import('crypto');
     const sha1Hash = createHash('sha1').update(plainPassword).digest('hex').toUpperCase();
+    steps.push('Generated the 40-character uppercase SHA-1 hash in memory; the hash is not logged.');
     const prefix = sha1Hash.slice(0, 5);
     const suffix = sha1Hash.slice(5);
+    steps.push('Split the hash into a 5-character prefix and 35-character suffix; neither value is logged.');
 
     const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
         method: 'GET',
@@ -120,12 +125,16 @@ export async function checkPasswordPwned(plainPassword) {
     if (!response.ok) {
         throw new Error('Failed to query Pwned Passwords service.');
     }
+    steps.push('Sent a GET request to the Pwned Passwords range endpoint with a custom User-Agent and no API key.');
 
     const textData = await response.text();
     const matchingLine = textData.split('\n').find(line => line.trim().split(':')[0].toUpperCase() === suffix);
     const count = matchingLine ? Number.parseInt(matchingLine.trim().split(':')[1], 10) || 0 : 0;
+    steps.push(count > 0
+        ? `Compared the suffix locally; a match was found ${count} time(s). The suffix is not logged.`
+        : 'Compared the suffix locally; no match was found. The suffix is not logged.');
 
-    return { isPwned: count > 0, count };
+    return { isPwned: count > 0, count, steps };
 }
 
 export async function getBreachDetails(query, breachName, source) {
