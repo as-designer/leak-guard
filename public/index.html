@@ -12,8 +12,6 @@
     <div class="logo">LeakGuard</div>
     <nav>
       <a href="#" class="active" data-tab="scan">Breach Scanner</a>
-      <a href="#" data-tab="action">Defense Protocol</a>
-      <a href="#" data-tab="passwords">Credential Audit</a>
       <a href="#" data-tab="about">System Transparency</a>
     </nav>
   </header>
@@ -22,7 +20,7 @@
     <!-- TAB 1: SCANNER -->
     <div id="scan" class="tab-content active">
       <h1>Check Your Data Leaks Instantly</h1>
-      <p class="subtitle">Uncover exposed accounts and get an AI-powered recovery plan in seconds.</p>
+      <p class="subtitle">Check whether an email address or username appears in public breach records.</p>
       
       <div class="scan-sections">
         <div class="card scan-section">
@@ -43,14 +41,6 @@
           <p id="accountResult" class="section-result"></p>
         </div>
 
-        <div class="card scan-section">
-          <label for="passwordInput">Password</label>
-          <div class="input-action-row">
-            <input type="password" id="passwordInput" placeholder="Enter password" autocomplete="current-password">
-            <button type="button" id="passwordBtn">Check Password</button>
-          </div>
-          <p id="passwordResult" class="section-result"></p>
-        </div>
       </div>
 
       <div id="resultsContainer">
@@ -60,34 +50,14 @@
       </div>
     </div>
 
-    <!-- TAB 2: DEFENSE PROTOCOL (AI ACTION PLAN) -->
-    <div id="action" class="tab-content">
-      <h1>Defense Protocol</h1>
-      <p class="subtitle">AI-driven remediation steps tailored to secure your digital footprint.</p>
-      <div class="card">
-        <h3>Recommended Action Plan</h3>
-        <p id="actionPlanText" style="white-space: pre-line; color: var(--text-muted);">Run a breach scan first to generate your personalized recovery protocol.</p>
-      </div>
-    </div>
-
-    <!-- TAB 3: CREDENTIAL AUDIT -->
-    <div id="passwords" class="tab-content">
-      <h1>Credential Audit</h1>
-      <p class="subtitle">Check if your passwords have leaked online using secure local $k$-anonymity.</p>
-      <div class="card">
-        <h3>Password Vault Check</h3>
-        <p style="color: var(--text-muted);">This module uses local browser SHA-1 hashing so your raw password never leaves your device.</p>
-      </div>
-    </div>
-
-    <!-- TAB 4: SYSTEM TRANSPARENCY -->
+    <!-- TAB 2: SYSTEM TRANSPARENCY -->
     <div id="about" class="tab-content">
       <h1>System Transparency</h1>
       <p class="subtitle">How BreachGuard AI protects your privacy while keeping you safe.</p>
       <div class="card">
         <h3>Architecture & APIs</h3>
         <p style="color: var(--text-muted); line-height: 1.6;">
-          Powered by open threat intelligence endpoints including <strong>XposedOrNot</strong> and processed via <strong>Groq AI</strong>. All queries are cached to ensure zero rate limits during evaluation.
+          Account lookups are checked against <strong>LeakCheck</strong> and <strong>XposedOrNot</strong>. The submitted email address or username is sent to these services to search their breach records.
         </p>
       </div>
     </div>

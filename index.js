@@ -2,7 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkBreaches, checkPasswordPwned } from './src/services/leakApis.js';
+import { checkBreaches } from './src/services/leakApis.js';
 
 dotenv.config();
 
@@ -37,10 +37,7 @@ app.post('/api/check', async (req, res) => {
             breaches,
             riskScore,
             sources: scanResult.sources,
-            rawResponses: scanResult.rawResponses,
-            actionPlan: breaches.length > 0
-                ? '- Change passwords for affected accounts.\n- Enable two-factor authentication.\n- Monitor for unusual account activity.'
-                : '- No known public leaks were found.\n- Use unique passwords for every account.\n- Enable two-factor authentication.'
+            rawResponses: scanResult.rawResponses
         };
 
         res.json(payload);
@@ -48,23 +45,6 @@ app.post('/api/check', async (req, res) => {
     } catch (error) {
         console.error('Scan processing error:', error);
         res.status(500).json({ error: 'Internal server error while executing threat scan.' });
-    }
-});
-
-// --- API ENDPOINT: PASSWORD K-ANONYMITY AUDIT ---
-app.post('/api/password', async (req, res) => {
-    const { password } = req.body;
-
-    if (!password) {
-        return res.status(400).json({ error: 'Please provide a password to audit.' });
-    }
-
-    try {
-        const result = await checkPasswordPwned(password);
-        res.json(result);
-    } catch (error) {
-        console.error('Password audit error:', error);
-        res.status(500).json({ error: 'Could not verify password securely.' });
     }
 });
 

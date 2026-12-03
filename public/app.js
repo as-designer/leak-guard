@@ -19,14 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Search & API Integration Logic
     const searchBtn = document.getElementById('searchBtn');
     const mobileBtn = document.getElementById('mobileBtn');
-    const passwordBtn = document.getElementById('passwordBtn');
     const searchInput = document.getElementById('searchInput');
     const mobileInput = document.getElementById('mobileInput');
-    const passwordInput = document.getElementById('passwordInput');
     const resultsContainer = document.getElementById('resultsContainer');
-    const actionPlanText = document.getElementById('actionPlanText');
     const mobileResult = document.getElementById('mobileResult');
-    const passwordResult = document.getElementById('passwordResult');
     const accountResult = document.getElementById('accountResult');
 
     const showValidation = (element, message) => {
@@ -73,28 +69,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     };
 
-    const validatePassword = (showError = false) => {
-        const password = passwordInput.value;
-        if (!password) {
-            if (showError) showValidation(passwordResult, 'Password is required.');
-            return false;
-        }
-        if (password.length < 8) {
-            if (showError) showValidation(passwordResult, 'The password data type does not match. Use at least 8 characters.');
-            return false;
-        }
-
-        clearValidation(passwordResult);
-        return true;
-    };
-
     mobileInput.addEventListener('input', () => validateMobile(false));
     searchInput.addEventListener('input', () => validateAccount(false));
-    passwordInput.addEventListener('input', () => validatePassword(false));
 
     clearValidation(mobileResult);
     clearValidation(accountResult);
-    clearValidation(passwordResult);
 
     searchBtn.addEventListener('click', async () => {
         if (!validateAccount(true)) return;
@@ -128,7 +107,6 @@ document.addEventListener('DOMContentLoaded', () => {
             ${renderSourceResults(data.sources)}
           </div>
         `;
-                actionPlanText.innerText = "No immediate remediation needed. Maintain strong, unique passwords and enable 2FA across your main accounts.";
             } else {
                 let breachListHtml = data.breaches.map(b => `<li><strong>${b}</strong></li>`).join('');
                 resultsContainer.innerHTML = `
@@ -141,7 +119,6 @@ document.addEventListener('DOMContentLoaded', () => {
             ${renderSourceResults(data.sources)}
           </div>
         `;
-                actionPlanText.innerText = data.actionPlan;
             }
 
         } catch (err) {
@@ -154,36 +131,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const mobile = mobileInput.value.trim();
         mobileResult.className = 'section-result badge-safe';
         mobileResult.textContent = `Mobile number ${mobile} is ready for a separate leak lookup.`;
-    });
-
-    passwordBtn.addEventListener('click', async () => {
-        if (!validatePassword(true)) return;
-        const password = passwordInput.value;
-        passwordResult.className = 'section-result';
-        passwordResult.textContent = 'Checking password securely...';
-
-        try {
-            const response = await fetch('/api/password', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password })
-            });
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || 'Password check failed.');
-            }
-
-            if (data.isPwned) {
-                passwordResult.className = 'section-result badge-danger';
-                passwordResult.textContent = `Password found in breach data ${data.count} time(s). Change it immediately.`;
-            } else {
-                passwordResult.className = 'section-result badge-safe';
-                passwordResult.textContent = 'Password was not found in the checked breach database.';
-            }
-        } catch (error) {
-            passwordResult.className = 'section-result badge-danger';
-            passwordResult.textContent = `Error: ${error.message}`;
-        }
     });
 
     const renderSourceResults = (sources = {}) => {

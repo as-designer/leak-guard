@@ -1,5 +1,3 @@
-import crypto from 'crypto';
-
 export async function checkBreaches(query) {
     const cleanQuery = query.trim().toLowerCase();
     const mergedBreaches = new Map();
@@ -85,37 +83,4 @@ export async function checkBreaches(query) {
             xposedOrNot: xposedRawResponse
         }
     };
-}
-
-export async function checkPasswordPwned(plainPassword) {
-    const shasum = crypto.createHash('sha1');
-    shasum.update(plainPassword);
-    const sha1Hash = shasum.digest('hex').toUpperCase();
-
-    const prefix = sha1Hash.slice(0, 5);
-    const suffix = sha1Hash.slice(5);
-
-    console.log(`[Password Audit] Querying HIBP range for prefix: ${prefix}`);
-    const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
-    if (!response.ok) {
-        throw new Error('Failed to query Pwned Passwords service.');
-    }
-
-    const textData = await response.text();
-    const lines = textData.split('\n');
-
-    let isPwned = false;
-    let pwnCount = 0;
-
-    for (const line of lines) {
-        const [hashSuffix, countStr] = line.trim().split(':');
-        if (hashSuffix === suffix) {
-            isPwned = true;
-            pwnCount = parseInt(countStr, 10) || 0;
-            break;
-        }
-    }
-
-    console.log(`[Password Audit Result] Pwned: ${isPwned}, Count: ${pwnCount}`);
-    return { isPwned, count: pwnCount };
 }
