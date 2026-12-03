@@ -27,6 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileResult = document.getElementById('mobileResult');
     const accountResult = document.getElementById('accountResult');
     const passwordResult = document.getElementById('passwordResult');
+    let activeScanQuery = '';
+    let activeBreachSources = {};
+    let activeBreaches = [];
 
     const showValidation = (element, message) => {
         element.className = 'section-result badge-danger';
@@ -120,6 +123,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             console.log('[Raw Response] LeakCheck:', data.rawResponses?.leakCheck);
             console.log('[Raw Response] XposedOrNot:', data.rawResponses?.xposedOrNot);
+            activeScanQuery = data.query;
+            activeBreachSources = data.sources || {};
+            activeBreaches = data.breaches || [];
 
             // Render Results
             if (data.breachCount === 0) {
@@ -130,7 +136,12 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `;
             } else {
-                let breachListHtml = data.breaches.map(b => `<li><strong>${b}</strong></li>`).join('');
+                let breachListHtml = data.breaches.map((breach, index) => `
+                                    <li class="breach-item">
+                                        <strong>${escapeHtml(breach)}</strong>
+                                        <button type="button" class="breach-details-button" data-breach-index="${index}">Details</button>
+                                    </li>
+                                `).join('');
                 resultsContainer.innerHTML = `
           <div class="card">
             <h3>Scan Result for: <code>${data.query}</code></h3>
@@ -152,6 +163,57 @@ document.addEventListener('DOMContentLoaded', () => {
         const mobile = mobileInput.value.trim();
         mobileResult.className = 'section-result badge-safe';
         mobileResult.textContent = `Mobile number ${mobile} is ready for a separate leak lookup.`;
+    });
+
+    resultsContainer.addEventListener('click', async (event) => {
+        const button = event.target.closest('.breach-details-button');
+        if (!button) return;
+
+        const index = Number(button.dataset.breachIndex);
+        const breachName = activeBreaches[index];
+        if (!breachName) return;
+
+        const listItem = button.closest('.breach-item');
+        const currentPanel = listItem.querySelector('.breach-detail-panel');
+        if (currentPanel) {
+            currentPanel.remove();
+            button.textContent = 'Details';
+            return;
+        }
+
+        const source = getBreachSource(breachName, activeBreachSources);
+        button.disabled = true;
+        button.textContent = 'Loading...';
+
+        try {
+            const response = await fetch('/api/breach-details', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: activeScanQuery, breachName, source })
+            });
+            const details = await response.json();
+            if (!response.ok) throw new Error(details.error || 'Could not load breach details.');
+
+            console.log(`[Breach Details] ${details.source}:`, details);
+            const panel = document.createElement('div');
+            panel.className = 'breach-detail-panel';
+            const detailText = document.createElement('pre');
+            detailText.textContent = source === 'leakcheck'
+                ? JSON.stringify({ Name: details.name, Date: details.date, Fields: details.fields }, null, 2)
+                : JSON.stringify(details.analytics, null, 2);
+            panel.append(detailText);
+            listItem.append(panel);
+            button.textContent = 'Hide Details';
+        } catch (error) {
+            console.error('[Breach Details] Lookup failed:', error);
+            const panel = document.createElement('p');
+            panel.className = 'breach-detail-panel badge-danger';
+            panel.textContent = error.message;
+            listItem.append(panel);
+            button.textContent = 'Hide Details';
+        } finally {
+            button.disabled = false;
+        }
     });
 
     passwordBtn.addEventListener('click', async () => {
@@ -181,3 +243,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 });
+
+function getBreachSource(breachName, sources) {
+    const normalizedName = breachName.toLowerCase();
+    if ((sources.leakCheck || []).some(name => String(name).toLowerCase() === normalizedName)) {
+        return 'leakcheck';
+    }
+    return 'xposedornot';
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}

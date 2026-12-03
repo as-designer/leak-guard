@@ -2,7 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkBreaches, checkPasswordPwned } from './src/services/leakApis.js';
+import { checkBreaches, checkPasswordPwned, getBreachDetails } from './src/services/leakApis.js';
 
 dotenv.config();
 
@@ -61,6 +61,21 @@ app.post('/api/password', async (req, res) => {
     } catch (error) {
         console.error('Password audit error:', error);
         res.status(500).json({ error: 'Could not verify password securely.' });
+    }
+});
+
+app.post('/api/breach-details', async (req, res) => {
+    const { query, breachName, source } = req.body;
+    if (typeof query !== 'string' || typeof breachName !== 'string' || !['leakcheck', 'xposedornot'].includes(source)) {
+        return res.status(400).json({ error: 'A query, breach name, and supported source are required.' });
+    }
+
+    try {
+        const details = await getBreachDetails(query, breachName, source);
+        res.json(details);
+    } catch (error) {
+        console.error('Breach details lookup failed:', error);
+        res.status(502).json({ error: error.message || 'Could not retrieve breach details.' });
     }
 });
 

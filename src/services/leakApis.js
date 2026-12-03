@@ -100,3 +100,47 @@ export async function checkPasswordPwned(plainPassword) {
 
     return { isPwned: count > 0, count };
 }
+
+export async function getBreachDetails(query, breachName, source) {
+    const encodedQuery = encodeURIComponent(query.trim().toLowerCase());
+
+    if (source === 'leakcheck') {
+        const response = await fetch(`https://leakcheck.io/api/public?check=${encodedQuery}`);
+        const responseText = await response.text();
+        if (!response.ok) throw new Error('LeakCheck details request failed.');
+
+        const data = JSON.parse(responseText);
+        const sources = Array.isArray(data?.sources) ? data.sources : [];
+        const matched = sources.find(item => {
+            const name = typeof item === 'string'
+                ? item
+                : item?.name || item?.Name || item?.title || item?.Title;
+            return String(name || '').toLowerCase() === breachName.trim().toLowerCase();
+        });
+
+        if (!matched) throw new Error('No LeakCheck details were returned for this breach.');
+
+        const record = typeof matched === 'string' ? { name: matched } : matched;
+        return {
+            source: 'LeakCheck',
+            name: record.name || record.Name || record.title || record.Title || breachName,
+            date: record.date || record.Date || record.breach_date || record.BreachDate || 'Not provided',
+            fields: record.fields || record.Fields || record.compromised_fields || record.CompromisedFields || [],
+            raw: record
+        };
+    }
+
+    if (source === 'xposedornot') {
+        const response = await fetch(`https://api.xposedornot.com/v1/breach-analytics?email=${encodedQuery}`);
+        const responseText = await response.text();
+        if (!response.ok) throw new Error('XposedOrNot details request failed.');
+
+        return {
+            source: 'XposedOrNot',
+            breachName,
+            analytics: JSON.parse(responseText)
+        };
+    }
+
+    throw new Error('Unknown breach data source.');
+}
