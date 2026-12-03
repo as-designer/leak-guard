@@ -2,7 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkBreaches } from './src/services/leakApis.js';
+import { checkBreaches, checkPasswordPwned } from './src/services/leakApis.js';
 
 dotenv.config();
 
@@ -15,7 +15,7 @@ const __dirname = path.dirname(__filename);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// --- API ENDPOINT: MAIN BREACH & AI SCANNER ---
+// --- API ENDPOINT: MAIN BREACH SCANNER ---
 app.post('/api/check', async (req, res) => {
     const { query } = req.body;
 
@@ -45,6 +45,22 @@ app.post('/api/check', async (req, res) => {
     } catch (error) {
         console.error('Scan processing error:', error);
         res.status(500).json({ error: 'Internal server error while executing threat scan.' });
+    }
+});
+
+app.post('/api/password', async (req, res) => {
+    const { password } = req.body;
+
+    if (typeof password !== 'string' || password.length === 0) {
+        return res.status(400).json({ error: 'Please provide a password to audit.' });
+    }
+
+    try {
+        const result = await checkPasswordPwned(password);
+        res.json(result);
+    } catch (error) {
+        console.error('Password audit error:', error);
+        res.status(500).json({ error: 'Could not verify password securely.' });
     }
 });
 

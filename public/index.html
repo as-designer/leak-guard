@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeakGuard AI - Threat Intelligence & Remediation</title>
+  <title>LeakGuard - Threat Intelligence</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,6 +41,15 @@
           <p id="accountResult" class="section-result"></p>
         </div>
 
+        <div class="card scan-section">
+          <label for="passwordInput">Password</label>
+          <div class="input-action-row">
+            <input type="password" id="passwordInput" placeholder="Enter password" autocomplete="current-password">
+            <button type="button" id="passwordBtn">Check Password</button>
+          </div>
+          <p id="passwordResult" class="section-result"></p>
+        </div>
+
       </div>
 
       <div id="resultsContainer">
@@ -53,7 +62,7 @@
     <!-- TAB 2: SYSTEM TRANSPARENCY -->
     <div id="about" class="tab-content">
       <h1>System Transparency</h1>
-      <p class="subtitle">How BreachGuard AI protects your privacy while keeping you safe.</p>
+      <p class="subtitle">How LeakGuard checks public breach records while respecting your privacy.</p>
       <div class="card">
         <h3>Architecture & APIs</h3>
         <p style="color: var(--text-muted); line-height: 1.6;">

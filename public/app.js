@@ -19,11 +19,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Search & API Integration Logic
     const searchBtn = document.getElementById('searchBtn');
     const mobileBtn = document.getElementById('mobileBtn');
+    const passwordBtn = document.getElementById('passwordBtn');
     const searchInput = document.getElementById('searchInput');
     const mobileInput = document.getElementById('mobileInput');
+    const passwordInput = document.getElementById('passwordInput');
     const resultsContainer = document.getElementById('resultsContainer');
     const mobileResult = document.getElementById('mobileResult');
     const accountResult = document.getElementById('accountResult');
+    const passwordResult = document.getElementById('passwordResult');
 
     const showValidation = (element, message) => {
         element.className = 'section-result badge-danger';
@@ -69,11 +72,28 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     };
 
+    const validatePassword = (showError = false) => {
+        const password = passwordInput.value;
+        if (!password) {
+            if (showError) showValidation(passwordResult, 'Password is required.');
+            return false;
+        }
+        if (password.length < 8) {
+            if (showError) showValidation(passwordResult, 'Password must be at least 8 characters.');
+            return false;
+        }
+
+        clearValidation(passwordResult);
+        return true;
+    };
+
     mobileInput.addEventListener('input', () => validateMobile(false));
     searchInput.addEventListener('input', () => validateAccount(false));
+    passwordInput.addEventListener('input', () => validatePassword(false));
 
     clearValidation(mobileResult);
     clearValidation(accountResult);
+    clearValidation(passwordResult);
 
     searchBtn.addEventListener('click', async () => {
         if (!validateAccount(true)) return;
@@ -131,6 +151,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const mobile = mobileInput.value.trim();
         mobileResult.className = 'section-result badge-safe';
         mobileResult.textContent = `Mobile number ${mobile} is ready for a separate leak lookup.`;
+    });
+
+    passwordBtn.addEventListener('click', async () => {
+        if (!validatePassword(true)) return;
+        passwordResult.className = 'section-result';
+        passwordResult.textContent = 'Checking password securely...';
+
+        try {
+            const response = await fetch('/api/password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: passwordInput.value })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Password check failed.');
+
+            passwordResult.className = data.isPwned
+                ? 'section-result badge-danger'
+                : 'section-result badge-safe';
+            passwordResult.textContent = data.isPwned
+                ? `Password found in breach data ${data.count} time(s). Change it immediately.`
+                : 'Password was not found in the checked breach database.';
+        } catch (error) {
+            passwordResult.className = 'section-result badge-danger';
+            passwordResult.textContent = `Error: ${error.message}`;
+        }
     });
 
     const renderSourceResults = (sources = {}) => {
