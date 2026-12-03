@@ -159,8 +159,8 @@ document.addEventListener('DOMContentLoaded', () => {
     mobileBtn.addEventListener('click', async () => {
         if (!validateMobile(true)) return;
         const mobile = mobileInput.value.trim();
-        mobileResult.className = 'section-result';
-        mobileResult.textContent = 'Checking LeakCheck...';
+        clearValidation(mobileResult);
+        resultsContainer.innerHTML = '<p style="color: var(--text-muted);">Checking mobile number against LeakCheck...</p>';
 
         try {
             const response = await fetch('/api/check-phone', {
@@ -179,15 +179,26 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             if (data.breachCount === 0) {
-                mobileResult.className = 'section-result badge-safe';
-                mobileResult.textContent = 'No public data breaches found for this mobile number.';
+                resultsContainer.innerHTML = `
+                    <div class="card">
+                        <h3>Scan Result for: <code>${escapeHtml(data.query)}</code></h3>
+                        <p class="badge-safe">No public data breaches found for this mobile number.</p>
+                    </div>
+                `;
             } else {
-                mobileResult.className = 'section-result phone-breach-results';
-                mobileResult.innerHTML = `<p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p><ul>${renderBreachItems(data.breaches, 'phone')}</ul>`;
+                const breachListHtml = renderBreachItems(data.breaches, 'phone');
+                resultsContainer.innerHTML = `
+                    <div class="card">
+                        <h3>Scan Result for: <code>${escapeHtml(data.query)}</code></h3>
+                        <p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p>
+                        <ul style="margin-top: 0.75rem; padding-left: 1.25rem; color: var(--text-muted);">
+                            ${breachListHtml}
+                        </ul>
+                    </div>
+                `;
             }
         } catch (error) {
-            mobileResult.className = 'section-result badge-danger';
-            mobileResult.textContent = `Error: ${error.message}`;
+            resultsContainer.innerHTML = `<p style="color: var(--danger);">Error: ${escapeHtml(error.message)}</p>`;
         }
     });
 
@@ -342,10 +353,13 @@ function renderBreachDetails(details, source, title, content) {
                 : 'Unknown';
             description.append(badge);
         } else if (options.risk) {
-            const risk = getPasswordRiskStatus(value);
+            const risk = getPasswordRiskStatus(value?.risk_label);
             const badge = document.createElement('span');
             badge.className = `password-risk-badge ${risk.className}`;
-            badge.textContent = risk.label;
+            const score = Number.isFinite(Number(value?.risk_score)) ? Number(value.risk_score) : null;
+            badge.textContent = score === null
+                ? risk.label
+                : `${risk.label} (${score}/100)`;
             description.append(badge);
         } else {
             description.textContent = formatDetailValue(value);
@@ -366,7 +380,7 @@ function renderBreachDetails(details, source, title, content) {
         addRow('Domain', record.domain);
         addRow('Year exposed', record.xposed_date);
         addRow('Exposed data', record.xposed_data, { chips: true });
-        addRow('Risk', record.risk_label, { risk: true });
+        addRow('Risk', record, { risk: true });
         addRow('Details', record.details);
     }
 
@@ -382,7 +396,7 @@ function getLeakRiskClass(level) {
 
 function getPasswordRiskStatus(value) {
     const risk = String(value || '').toLowerCase();
-    const className = /high|plain.?text|clear.?text|unhashed|weak|unsafe/.test(risk)
+    const className = /critical|high|plain.?text|clear.?text|unhashed|weak|unsafe/.test(risk)
         ? 'risk-high'
         : /bcrypt|scrypt|argon|salted|encrypted|protected|secure|low/.test(risk)
             ? 'risk-protected'

@@ -170,14 +170,22 @@ export async function getBreachDetails(query, breachName, source) {
 
         if (!selected) throw new Error('No matching XposedOrNot breach details were returned.');
 
+        const riskMetrics = Array.isArray(analytics?.BreachMetrics?.risk)
+            ? analytics.BreachMetrics.risk[0]
+            : analytics?.BreachMetrics?.risk;
         const riskLabel = analytics?.risk?.risk_label
             || analytics?.Risk?.risk_label
             || analytics?.ExposedBreaches?.risk?.risk_label
-            || analytics?.BreachMetrics?.risk?.[0]?.risk_label
-            || analytics?.BreachMetrics?.risk?.risk_label
+            || riskMetrics?.risk_label
             || selected?.risk?.risk_label
             || selected?.password_risk
             || '';
+        const riskScore = analytics?.risk?.risk_score
+            ?? analytics?.Risk?.risk_score
+            ?? analytics?.ExposedBreaches?.risk?.risk_score
+            ?? riskMetrics?.risk_score
+            ?? selected?.risk?.risk_score
+            ?? null;
 
         return {
             source: 'XposedOrNot',
@@ -189,6 +197,7 @@ export async function getBreachDetails(query, breachName, source) {
                 xposed_date: selected.xposed_date || '',
                 xposed_data: selected.xposed_data || '',
                 risk_label: riskLabel,
+                risk_score: riskScore,
                 details: selected.details || ''
             }
         };
