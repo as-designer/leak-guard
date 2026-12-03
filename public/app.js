@@ -334,6 +334,13 @@ function renderBreachDetails(details, source, title, content) {
             });
             if (!chipList.childElementCount) chipList.textContent = 'Not provided';
             description.append(chipList);
+        } else if (options.assessment) {
+            const badge = document.createElement('span');
+            badge.className = `password-risk-badge ${getLeakRiskClass(value?.level)}`;
+            badge.textContent = value
+                ? `${value.level} risk (${value.score}/100)`
+                : 'Unknown';
+            description.append(badge);
         } else if (options.risk) {
             const risk = getPasswordRiskStatus(value);
             const badge = document.createElement('span');
@@ -352,6 +359,7 @@ function renderBreachDetails(details, source, title, content) {
         addRow('Breach name', details.name);
         addRow('Date', details.date);
         addRow('Exposed fields', details.fields, { chips: true });
+        addRow('Estimated risk', details.riskAssessment, { assessment: true });
     } else {
         const record = details.selectedBreach || {};
         addRow('Breach', record.breach);
@@ -363,6 +371,13 @@ function renderBreachDetails(details, source, title, content) {
     }
 
     content.append(detailGrid);
+}
+
+function getLeakRiskClass(level) {
+    if (level === 'High') return 'risk-high';
+    if (level === 'Moderate') return 'risk-moderate';
+    if (level === 'Low') return 'risk-protected';
+    return 'risk-unknown';
 }
 
 function getPasswordRiskStatus(value) {

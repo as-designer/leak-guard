@@ -351,6 +351,11 @@ footer {
     color: #991b1b;
 }
 
+.risk-moderate {
+    background: #fef3c7;
+    color: #92400e;
+}
+
 .risk-protected {
     background: #d1fae5;
     color: #065f46;

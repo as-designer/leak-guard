@@ -143,11 +143,14 @@ export async function getBreachDetails(query, breachName, source) {
         if (!matched) throw new Error('No LeakCheck details were returned for this breach.');
 
         const record = typeof matched === 'string' ? { name: matched } : matched;
+        const breachDate = record.date || record.Date || record.breach_date || record.BreachDate || 'Not provided';
+        const exposedFields = record.fields || record.Fields || record.compromised_fields || record.CompromisedFields || data.fields || data.Fields || [];
         return {
             source: 'LeakCheck',
             name: record.name || record.Name || record.title || record.Title || breachName,
-            date: record.date || record.Date || record.breach_date || record.BreachDate || 'Not provided',
-            fields: record.fields || record.Fields || record.compromised_fields || record.CompromisedFields || data.fields || data.Fields || [],
+            date: breachDate,
+            fields: exposedFields,
+            riskAssessment: calculateLeakCheckRisk(exposedFields, breachDate),
             raw: record
         };
     }
@@ -192,4 +195,45 @@ export async function getBreachDetails(query, breachName, source) {
     }
 
     throw new Error('Unknown breach data source.');
+}
+
+function calculateLeakCheckRisk(fields, breachDate) {
+    const fieldNames = (Array.isArray(fields) ? fields : String(fields || '').split(/[;,]/))
+        .map(field => String(field).trim().toLowerCase())
+        .filter(Boolean);
+    let fieldScore = 0;
+
+    for (const field of fieldNames) {
+        if (/password|credential|secret|token|authentication/.test(field)) {
+            fieldScore += 35;
+        } else if (/payment|financial|bank|credit.?card|debit.?card/.test(field)) {
+            fieldScore += 30;
+        } else if (/social.?security|ssn|passport|national.?id|government.?id|tax.?id/.test(field)) {
+            fieldScore += 30;
+        } else if (/email|phone|address|date.?of.?birth|birth|username|ip.?address/.test(field)) {
+            fieldScore += 12;
+        } else {
+            fieldScore += 6;
+        }
+    }
+
+    const parsedDate = Date.parse(`${breachDate}-01`);
+    const ageInYears = Number.isNaN(parsedDate)
+        ? null
+        : Math.max(0, (Date.now() - parsedDate) / (365.25 * 24 * 60 * 60 * 1000));
+    const recencyScore = ageInYears === null
+        ? 0
+        : ageInYears <= 1 ? 30
+            : ageInYears <= 3 ? 24
+                : ageInYears <= 5 ? 18
+                    : ageInYears <= 10 ? 12
+                        : 6;
+    const score = Math.min(100, Math.min(70, fieldScore) + recencyScore);
+
+    return {
+        score,
+        level: score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low',
+        fieldScore: Math.min(70, fieldScore),
+        recencyScore
+    };
 }
