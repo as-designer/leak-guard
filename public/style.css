@@ -170,6 +170,12 @@ footer {
     margin-bottom: 0;
 }
 
+.password-section {
+    grid-column: 1 / -1;
+    width: min(100%, 520px);
+    justify-self: center;
+}
+
 .scan-section label {
     display: block;
     margin-bottom: 0.75rem;
@@ -236,6 +242,11 @@ footer {
     .scan-sections {
         display: grid;
         grid-template-columns: 1fr;
+    }
+
+    .password-section {
+        grid-column: auto;
+        width: 100%;
     }
 
     .input-action-row button,
