@@ -111,13 +111,18 @@ export async function checkPasswordPwned(plainPassword) {
     const prefix = sha1Hash.slice(0, 5);
     const suffix = sha1Hash.slice(5);
 
-    const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+    const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+        method: 'GET',
+        headers: {
+            'User-Agent': 'LeakGuard-Password-Audit'
+        }
+    });
     if (!response.ok) {
         throw new Error('Failed to query Pwned Passwords service.');
     }
 
     const textData = await response.text();
-    const matchingLine = textData.split('\n').find(line => line.trim().split(':')[0] === suffix);
+    const matchingLine = textData.split('\n').find(line => line.trim().split(':')[0].toUpperCase() === suffix);
     const count = matchingLine ? Number.parseInt(matchingLine.trim().split(':')[1], 10) || 0 : 0;
 
     return { isPwned: count > 0, count };
