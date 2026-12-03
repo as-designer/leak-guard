@@ -167,6 +167,13 @@ export async function getBreachDetails(query, breachName, source) {
 
         if (!selected) throw new Error('No matching XposedOrNot breach details were returned.');
 
+        const riskLabel = analytics?.risk?.risk_label
+            || analytics?.Risk?.risk_label
+            || analytics?.ExposedBreaches?.risk?.risk_label
+            || selected?.risk?.risk_label
+            || selected?.password_risk
+            || '';
+
         return {
             source: 'XposedOrNot',
             breachName,
@@ -176,7 +183,7 @@ export async function getBreachDetails(query, breachName, source) {
                 domain: selected.domain || '',
                 xposed_date: selected.xposed_date || '',
                 xposed_data: selected.xposed_data || '',
-                password_risk: selected.password_risk || '',
+                risk_label: riskLabel,
                 details: selected.details || ''
             }
         };

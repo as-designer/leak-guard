@@ -358,7 +358,7 @@ function renderBreachDetails(details, source, title, content) {
         addRow('Domain', record.domain);
         addRow('Year exposed', record.xposed_date);
         addRow('Exposed data', record.xposed_data, { chips: true });
-        addRow('Password risk', record.password_risk, { risk: true });
+        addRow('Risk', record.risk_label, { risk: true });
         addRow('Details', record.details);
     }
 
@@ -367,11 +367,10 @@ function renderBreachDetails(details, source, title, content) {
 
 function getPasswordRiskStatus(value) {
     const risk = String(value || '').toLowerCase();
-    if (/plain.?text|clear.?text|unhashed|weak|high.?risk|unsafe/.test(risk)) {
-        return { label: 'High Risk', className: 'risk-high' };
-    }
-    if (/bcrypt|scrypt|argon|salted|encrypted|protected|secure|low.?risk/.test(risk)) {
-        return { label: 'Protected', className: 'risk-protected' };
-    }
-    return { label: 'Unknown', className: 'risk-unknown' };
+    const className = /high|plain.?text|clear.?text|unhashed|weak|unsafe/.test(risk)
+        ? 'risk-high'
+        : /bcrypt|scrypt|argon|salted|encrypted|protected|secure|low/.test(risk)
+            ? 'risk-protected'
+            : 'risk-unknown';
+    return { label: value ? String(value) : 'Unknown', className };
 }
