@@ -124,7 +124,6 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="card">
             <h3>Scan Result for: <code>${data.query}</code></h3>
             <p class="badge-safe">No public data breaches found! Your account looks secure.</p>
-            ${renderSourceResults(data.sources)}
           </div>
         `;
             } else {
@@ -136,7 +135,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <ul style="margin-top: 0.75rem; padding-left: 1.25rem; color: var(--text-muted);">
               ${breachListHtml}
             </ul>
-            ${renderSourceResults(data.sources)}
           </div>
         `;
             }
@@ -179,20 +177,4 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const renderSourceResults = (sources = {}) => {
-        const renderSource = (title, values) => {
-            const uniqueValues = [...new Set((values || []).map(value => String(value)))];
-            if (uniqueValues.length === 0) {
-                return `<p><strong>${title}:</strong> No breaches returned.</p>`;
-            }
-            return `<p><strong>${title}:</strong> ${uniqueValues.join(', ')}</p>`;
-        };
-
-        return `
-          <div style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-            ${renderSource('LeakCheck', sources.leakCheck)}
-            ${renderSource('XposedOrNot', sources.xposedOrNot)}
-          </div>
-        `;
-    };
 });
