@@ -157,10 +157,28 @@ export async function getBreachDetails(query, breachName, source) {
         const responseText = await response.text();
         if (!response.ok) throw new Error('XposedOrNot details request failed.');
 
+        const analytics = JSON.parse(responseText);
+        const breachDetails = analytics?.ExposedBreaches?.breaches_details;
+        const records = Array.isArray(breachDetails) ? breachDetails : breachDetails ? [breachDetails] : [];
+        const selected = records.find(record => {
+            const name = record?.breach || record?.name || record?.Name;
+            return String(name || '').trim().toLowerCase() === breachName.trim().toLowerCase();
+        });
+
+        if (!selected) throw new Error('No matching XposedOrNot breach details were returned.');
+
         return {
             source: 'XposedOrNot',
             breachName,
-            analytics: JSON.parse(responseText)
+            analytics,
+            selectedBreach: {
+                breach: selected.breach || selected.name || selected.Name || breachName,
+                domain: selected.domain || '',
+                xposed_date: selected.xposed_date || '',
+                xposed_data: selected.xposed_data || '',
+                password_risk: selected.password_risk || '',
+                details: selected.details || ''
+            }
         };
     }
 

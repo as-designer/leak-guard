@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileInput = document.getElementById('mobileInput');
     const passwordInput = document.getElementById('passwordInput');
     const resultsContainer = document.getElementById('resultsContainer');
+    const breachDetailsDialog = document.getElementById('breachDetailsDialog');
+    const breachDetailsTitle = document.getElementById('breachDetailsTitle');
+    const breachDetailsContent = document.getElementById('breachDetailsContent');
     const mobileResult = document.getElementById('mobileResult');
     const accountResult = document.getElementById('accountResult');
     const passwordResult = document.getElementById('passwordResult');
@@ -197,14 +200,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const breachName = context?.breaches[index];
         if (!context || !breachName) return;
 
-        const listItem = button.closest('.breach-item');
-        const currentPanel = listItem.querySelector('.breach-detail-panel');
-        if (currentPanel) {
-            currentPanel.remove();
-            button.textContent = 'Details';
-            return;
-        }
-
         const source = getBreachSource(breachName, context.sources);
         button.disabled = true;
         button.textContent = 'Loading...';
@@ -218,42 +213,31 @@ document.addEventListener('DOMContentLoaded', () => {
             const details = await response.json();
             if (!response.ok) throw new Error(details.error || 'Could not load breach details.');
 
-            console.log(`[Breach Details] ${details.source}:`, details);
-            const panel = document.createElement('div');
-            panel.className = 'breach-detail-panel';
-            const detailGrid = document.createElement('dl');
-            detailGrid.className = 'breach-detail-grid';
-            const detailRows = source === 'leakcheck'
-                ? [
-                    ['Breach name', details.name],
-                    ['Date', details.date],
-                    ['Exposed fields', details.fields]
-                ]
-                : flattenDetailRows(details.analytics);
-
-            detailRows.forEach(([label, value]) => {
-                const row = document.createElement('div');
-                row.className = 'breach-detail-row';
-                const term = document.createElement('dt');
-                term.textContent = label;
-                const description = document.createElement('dd');
-                description.textContent = formatDetailValue(value);
-                row.append(term, description);
-                detailGrid.append(row);
-            });
-            panel.append(detailGrid);
-            listItem.append(panel);
-            button.textContent = 'Hide Details';
+            if (source === 'xposedornot') {
+                console.log('[Breach Details] XposedOrNot full analytics response:', details.analytics);
+            } else {
+                console.log('[Breach Details] LeakCheck details:', details);
+            }
+            renderBreachDetails(details, source, breachDetailsTitle, breachDetailsContent);
+            breachDetailsDialog.showModal();
         } catch (error) {
             console.error('[Breach Details] Lookup failed:', error);
-            const panel = document.createElement('p');
-            panel.className = 'breach-detail-panel badge-danger';
-            panel.textContent = error.message;
-            listItem.append(panel);
-            button.textContent = 'Hide Details';
+            breachDetailsTitle.textContent = 'Breach details unavailable';
+            breachDetailsContent.replaceChildren();
+            const message = document.createElement('p');
+            message.className = 'badge-danger';
+            message.textContent = error.message;
+            breachDetailsContent.append(message);
+            breachDetailsDialog.showModal();
         } finally {
             button.disabled = false;
+            button.textContent = 'Details';
         }
+    });
+
+    document.getElementById('closeBreachDetails').addEventListener('click', () => breachDetailsDialog.close());
+    breachDetailsDialog.addEventListener('click', event => {
+        if (event.target === breachDetailsDialog) breachDetailsDialog.close();
     });
 
     passwordBtn.addEventListener('click', async () => {
@@ -311,26 +295,6 @@ function escapeHtml(value) {
     })[character]);
 }
 
-function flattenDetailRows(value, prefix = '') {
-    if (Array.isArray(value)) {
-        const isScalarArray = value.every(item => item === null || ['string', 'number', 'boolean'].includes(typeof item));
-        if (isScalarArray) return [[prefix || 'Details', value]];
-        return value.flatMap((item, index) => flattenDetailRows(item, `${prefix} ${index + 1}`.trim()));
-    }
-
-    if (value && typeof value === 'object') {
-        return Object.entries(value).flatMap(([key, nestedValue]) => {
-            const label = key
-                .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-                .replace(/[_-]/g, ' ')
-                .replace(/^\w/, character => character.toUpperCase());
-            return flattenDetailRows(nestedValue, [prefix, label].filter(Boolean).join(' / '));
-        });
-    }
-
-    return prefix ? [[prefix, value]] : [];
-}
-
 function formatDetailValue(value) {
     if (Array.isArray(value)) {
         return value.length ? value.map(formatDetailValue).join(', ') : 'Not provided';
@@ -341,4 +305,73 @@ function formatDetailValue(value) {
             .join('; ');
     }
     return value === null || value === undefined || value === '' ? 'Not provided' : String(value);
+}
+
+function renderBreachDetails(details, source, title, content) {
+    title.textContent = `${details.source} breach details`;
+    content.replaceChildren();
+    const detailGrid = document.createElement('dl');
+    detailGrid.className = 'breach-detail-grid';
+
+    const addRow = (label, value, options = {}) => {
+        const row = document.createElement('div');
+        row.className = 'breach-detail-row';
+        const term = document.createElement('dt');
+        term.textContent = label;
+        const description = document.createElement('dd');
+
+        if (options.chips) {
+            const values = Array.isArray(value)
+                ? value
+                : String(value || '').split(';');
+            const chipList = document.createElement('div');
+            chipList.className = 'exposed-field-list';
+            values.map(item => String(item).trim()).filter(Boolean).forEach(item => {
+                const chip = document.createElement('span');
+                chip.className = 'exposed-field-chip';
+                chip.textContent = item;
+                chipList.append(chip);
+            });
+            if (!chipList.childElementCount) chipList.textContent = 'Not provided';
+            description.append(chipList);
+        } else if (options.risk) {
+            const risk = getPasswordRiskStatus(value);
+            const badge = document.createElement('span');
+            badge.className = `password-risk-badge ${risk.className}`;
+            badge.textContent = risk.label;
+            description.append(badge);
+        } else {
+            description.textContent = formatDetailValue(value);
+        }
+
+        row.append(term, description);
+        detailGrid.append(row);
+    };
+
+    if (source === 'leakcheck') {
+        addRow('Breach name', details.name);
+        addRow('Date', details.date);
+        addRow('Exposed fields', details.fields, { chips: true });
+    } else {
+        const record = details.selectedBreach || {};
+        addRow('Breach', record.breach);
+        addRow('Domain', record.domain);
+        addRow('Year exposed', record.xposed_date);
+        addRow('Exposed data', record.xposed_data, { chips: true });
+        addRow('Password risk', record.password_risk, { risk: true });
+        addRow('Details', record.details);
+    }
+
+    content.append(detailGrid);
+}
+
+function getPasswordRiskStatus(value) {
+    const risk = String(value || '').toLowerCase();
+    if (/plain.?text|clear.?text|unhashed|weak|high.?risk|unsafe/.test(risk)) {
+        return { label: 'High Risk', className: 'risk-high' };
+    }
+    if (/bcrypt|scrypt|argon|salted|encrypted|protected|secure|low.?risk/.test(risk)) {
+        return { label: 'Protected', className: 'risk-protected' };
+    }
+    return { label: 'Unknown', className: 'risk-unknown' };
 }
