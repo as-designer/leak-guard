@@ -125,7 +125,7 @@ export async function getBreachDetails(query, breachName, source) {
             source: 'LeakCheck',
             name: record.name || record.Name || record.title || record.Title || breachName,
             date: record.date || record.Date || record.breach_date || record.BreachDate || 'Not provided',
-            fields: record.fields || record.Fields || record.compromised_fields || record.CompromisedFields || [],
+            fields: record.fields || record.Fields || record.compromised_fields || record.CompromisedFields || data.fields || data.Fields || [],
             raw: record
         };
     }

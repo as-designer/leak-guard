@@ -256,13 +256,34 @@ footer {
     background: var(--bg-dark);
 }
 
-.breach-detail-panel pre {
-    max-height: 18rem;
-    overflow: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+.breach-detail-grid {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.breach-detail-row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 0.35fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    line-height: 1.5;
+}
+
+.breach-detail-row dt {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.breach-detail-row dd {
+    min-width: 0;
     color: var(--text-muted);
-    font: 0.85rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .breach-detail-row {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+    }
 }
 
 @media (max-width: 700px) {

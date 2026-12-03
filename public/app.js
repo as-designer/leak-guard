@@ -197,11 +197,27 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log(`[Breach Details] ${details.source}:`, details);
             const panel = document.createElement('div');
             panel.className = 'breach-detail-panel';
-            const detailText = document.createElement('pre');
-            detailText.textContent = source === 'leakcheck'
-                ? JSON.stringify({ Name: details.name, Date: details.date, Fields: details.fields }, null, 2)
-                : JSON.stringify(details.analytics, null, 2);
-            panel.append(detailText);
+            const detailGrid = document.createElement('dl');
+            detailGrid.className = 'breach-detail-grid';
+            const detailRows = source === 'leakcheck'
+                ? [
+                    ['Breach name', details.name],
+                    ['Date', details.date],
+                    ['Exposed fields', details.fields]
+                ]
+                : flattenDetailRows(details.analytics);
+
+            detailRows.forEach(([label, value]) => {
+                const row = document.createElement('div');
+                row.className = 'breach-detail-row';
+                const term = document.createElement('dt');
+                term.textContent = label;
+                const description = document.createElement('dd');
+                description.textContent = formatDetailValue(value);
+                row.append(term, description);
+                detailGrid.append(row);
+            });
+            panel.append(detailGrid);
             listItem.append(panel);
             button.textContent = 'Hide Details';
         } catch (error) {
@@ -260,4 +276,36 @@ function escapeHtml(value) {
         '"': '&quot;',
         "'": '&#39;'
     })[character]);
+}
+
+function flattenDetailRows(value, prefix = '') {
+    if (Array.isArray(value)) {
+        const isScalarArray = value.every(item => item === null || ['string', 'number', 'boolean'].includes(typeof item));
+        if (isScalarArray) return [[prefix || 'Details', value]];
+        return value.flatMap((item, index) => flattenDetailRows(item, `${prefix} ${index + 1}`.trim()));
+    }
+
+    if (value && typeof value === 'object') {
+        return Object.entries(value).flatMap(([key, nestedValue]) => {
+            const label = key
+                .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+                .replace(/[_-]/g, ' ')
+                .replace(/^\w/, character => character.toUpperCase());
+            return flattenDetailRows(nestedValue, [prefix, label].filter(Boolean).join(' / '));
+        });
+    }
+
+    return prefix ? [[prefix, value]] : [];
+}
+
+function formatDetailValue(value) {
+    if (Array.isArray(value)) {
+        return value.length ? value.map(formatDetailValue).join(', ') : 'Not provided';
+    }
+    if (value && typeof value === 'object') {
+        return Object.entries(value)
+            .map(([key, nestedValue]) => `${key}: ${formatDetailValue(nestedValue)}`)
+            .join('; ');
+    }
+    return value === null || value === undefined || value === '' ? 'Not provided' : String(value);
 }
