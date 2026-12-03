@@ -2,7 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkBreaches, checkPasswordPwned, getBreachDetails } from './src/services/leakApis.js';
+import { checkBreaches, checkPasswordPwned, getBreachDetails, checkPhoneBreaches } from './src/services/leakApis.js';
 
 dotenv.config();
 
@@ -45,6 +45,21 @@ app.post('/api/check', async (req, res) => {
     } catch (error) {
         console.error('Scan processing error:', error);
         res.status(500).json({ error: 'Internal server error while executing threat scan.' });
+    }
+});
+
+app.post('/api/check-phone', async (req, res) => {
+    const { phone } = req.body;
+    if (typeof phone !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(phone.trim())) {
+        return res.status(400).json({ error: 'Please provide a valid mobile number.' });
+    }
+
+    try {
+        const result = await checkPhoneBreaches(phone);
+        res.json(result);
+    } catch (error) {
+        console.error('Phone breach lookup failed:', error);
+        res.status(502).json({ error: error.message || 'Could not check this mobile number.' });
     }
 });
 

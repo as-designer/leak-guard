@@ -27,9 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileResult = document.getElementById('mobileResult');
     const accountResult = document.getElementById('accountResult');
     const passwordResult = document.getElementById('passwordResult');
-    let activeScanQuery = '';
-    let activeBreachSources = {};
-    let activeBreaches = [];
+    const detailContexts = {};
 
     const showValidation = (element, message) => {
         element.className = 'section-result badge-danger';
@@ -123,9 +121,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             console.log('[Raw Response] LeakCheck:', data.rawResponses?.leakCheck);
             console.log('[Raw Response] XposedOrNot:', data.rawResponses?.xposedOrNot);
-            activeScanQuery = data.query;
-            activeBreachSources = data.sources || {};
-            activeBreaches = data.breaches || [];
+            detailContexts.account = {
+                query: data.query,
+                sources: data.sources || {},
+                breaches: data.breaches || []
+            };
 
             // Render Results
             if (data.breachCount === 0) {
@@ -136,12 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `;
             } else {
-                let breachListHtml = data.breaches.map((breach, index) => `
-                                    <li class="breach-item">
-                                        <strong>${escapeHtml(breach)}</strong>
-                                        <button type="button" class="breach-details-button" data-breach-index="${index}">Details</button>
-                                    </li>
-                                `).join('');
+                const breachListHtml = renderBreachItems(data.breaches, 'account');
                 resultsContainer.innerHTML = `
           <div class="card">
             <h3>Scan Result for: <code>${data.query}</code></h3>
@@ -158,20 +153,49 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    mobileBtn.addEventListener('click', () => {
+    mobileBtn.addEventListener('click', async () => {
         if (!validateMobile(true)) return;
         const mobile = mobileInput.value.trim();
-        mobileResult.className = 'section-result badge-safe';
-        mobileResult.textContent = `Mobile number ${mobile} is ready for a separate leak lookup.`;
+        mobileResult.className = 'section-result';
+        mobileResult.textContent = 'Checking LeakCheck...';
+
+        try {
+            const response = await fetch('/api/check-phone', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: mobile })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Phone check failed.');
+
+            console.log('[Raw Response] LeakCheck phone:', data.rawResponse);
+            detailContexts.phone = {
+                query: data.query,
+                sources: data.sources || { leakCheck: data.breaches || [], xposedOrNot: [] },
+                breaches: data.breaches || []
+            };
+
+            if (data.breachCount === 0) {
+                mobileResult.className = 'section-result badge-safe';
+                mobileResult.textContent = 'No public data breaches found for this mobile number.';
+            } else {
+                mobileResult.className = 'section-result phone-breach-results';
+                mobileResult.innerHTML = `<p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p><ul>${renderBreachItems(data.breaches, 'phone')}</ul>`;
+            }
+        } catch (error) {
+            mobileResult.className = 'section-result badge-danger';
+            mobileResult.textContent = `Error: ${error.message}`;
+        }
     });
 
-    resultsContainer.addEventListener('click', async (event) => {
+    document.addEventListener('click', async (event) => {
         const button = event.target.closest('.breach-details-button');
         if (!button) return;
 
+        const context = detailContexts[button.dataset.lookupContext];
         const index = Number(button.dataset.breachIndex);
-        const breachName = activeBreaches[index];
-        if (!breachName) return;
+        const breachName = context?.breaches[index];
+        if (!context || !breachName) return;
 
         const listItem = button.closest('.breach-item');
         const currentPanel = listItem.querySelector('.breach-detail-panel');
@@ -181,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const source = getBreachSource(breachName, activeBreachSources);
+        const source = getBreachSource(breachName, context.sources);
         button.disabled = true;
         button.textContent = 'Loading...';
 
@@ -189,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch('/api/breach-details', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: activeScanQuery, breachName, source })
+                body: JSON.stringify({ query: context.query, breachName, source })
             });
             const details = await response.json();
             if (!response.ok) throw new Error(details.error || 'Could not load breach details.');
@@ -259,6 +283,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 });
+
+function renderBreachItems(breaches, lookupContext) {
+    return breaches.map((breach, index) => `
+        <li class="breach-item">
+            <strong>${escapeHtml(breach)}</strong>
+            <button type="button" class="breach-details-button" data-lookup-context="${lookupContext}" data-breach-index="${index}">Details</button>
+        </li>
+    `).join('');
+}
 
 function getBreachSource(breachName, sources) {
     const normalizedName = breachName.toLowerCase();

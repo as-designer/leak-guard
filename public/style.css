@@ -232,6 +232,12 @@ footer {
     margin-bottom: 0.5rem;
 }
 
+.phone-breach-results ul {
+    margin-top: 0.5rem;
+    padding-left: 1.25rem;
+    color: var(--text-muted);
+}
+
 .breach-details-button {
     border: 1px solid var(--border-color);
     border-radius: 0.35rem;

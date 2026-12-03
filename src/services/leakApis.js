@@ -83,6 +83,28 @@ export async function checkBreaches(query) {
     };
 }
 
+export async function checkPhoneBreaches(phone) {
+    const cleanPhone = phone.trim();
+    const response = await fetch(`https://leakcheck.io/api/public?check=${encodeURIComponent(cleanPhone)}`);
+    const rawResponse = await response.text();
+    if (!response.ok) throw new Error('LeakCheck phone lookup failed.');
+
+    const data = JSON.parse(rawResponse);
+    const sources = Array.isArray(data?.sources) ? data.sources : [];
+    const breaches = [...new Set(sources.map(item => {
+        if (typeof item === 'string') return item.trim();
+        return String(item?.name || item?.Name || item?.title || item?.Title || '').trim();
+    }).filter(Boolean))];
+
+    return {
+        query: cleanPhone,
+        breachCount: breaches.length,
+        breaches,
+        sources: { leakCheck: breaches, xposedOrNot: [] },
+        rawResponse
+    };
+}
+
 export async function checkPasswordPwned(plainPassword) {
     const { createHash } = await import('crypto');
     const sha1Hash = createHash('sha1').update(plainPassword).digest('hex').toUpperCase();
