@@ -170,6 +170,8 @@ export async function getBreachDetails(query, breachName, source) {
         const riskLabel = analytics?.risk?.risk_label
             || analytics?.Risk?.risk_label
             || analytics?.ExposedBreaches?.risk?.risk_label
+            || analytics?.BreachMetrics?.risk?.[0]?.risk_label
+            || analytics?.BreachMetrics?.risk?.risk_label
             || selected?.risk?.risk_label
             || selected?.password_risk
             || '';
