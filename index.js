@@ -12,14 +12,18 @@ const PORT = process.env.PORT || 3000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-app.use(express.json());
+app.use(express.json({ limit: '16kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/healthz', (req, res) => {
+    res.status(200).json({ status: 'ok' });
+});
 
 // --- API ENDPOINT: MAIN BREACH SCANNER ---
 app.post('/api/check', async (req, res) => {
-    const { query } = req.body;
+    const query = req.body?.query;
 
-    if (!query) {
+    if (typeof query !== 'string' || !query.trim() || query.length > 254) {
         return res.status(400).json({ error: 'Please provide an email address or username to scan.' });
     }
 
@@ -36,20 +40,19 @@ app.post('/api/check', async (req, res) => {
             breachCount: breaches.length,
             breaches,
             riskScore,
-            sources: scanResult.sources,
-            rawResponses: scanResult.rawResponses
+            sources: scanResult.sources
         };
 
         res.json(payload);
 
     } catch (error) {
-        console.error('Scan processing error:', error);
+        console.error('Scan processing error:', error?.name || 'Unknown error');
         res.status(500).json({ error: 'Internal server error while executing threat scan.' });
     }
 });
 
 app.post('/api/check-phone', async (req, res) => {
-    const { phone } = req.body;
+    const phone = req.body?.phone;
     if (typeof phone !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(phone.trim())) {
         return res.status(400).json({ error: 'Please provide a valid mobile number.' });
     }
@@ -58,29 +61,31 @@ app.post('/api/check-phone', async (req, res) => {
         const result = await checkPhoneBreaches(phone);
         res.json(result);
     } catch (error) {
-        console.error('Phone breach lookup failed:', error);
-        res.status(502).json({ error: error.message || 'Could not check this mobile number.' });
+        console.error('Phone breach lookup failed:', error?.name || 'Unknown error');
+        res.status(502).json({ error: 'Could not check this mobile number right now.' });
     }
 });
 
 app.post('/api/password', async (req, res) => {
-    const { password } = req.body;
+    const password = req.body?.password;
 
-    if (typeof password !== 'string' || password.length === 0) {
-        return res.status(400).json({ error: 'Please provide a password to audit.' });
+    if (typeof password !== 'string' || password.length === 0 || password.length > 1024) {
+        return res.status(400).json({ error: 'Please provide a password of 1,024 characters or fewer.' });
     }
 
     try {
         const result = await checkPasswordPwned(password);
         res.json(result);
     } catch (error) {
-        console.error('Password audit error:', error);
+        console.error('Password audit error:', error?.name || 'Unknown error');
         res.status(500).json({ error: 'Could not verify password securely.' });
     }
 });
 
 app.post('/api/breach-details', async (req, res) => {
-    const { query, breachName, source } = req.body;
+    const query = req.body?.query;
+    const breachName = req.body?.breachName;
+    const source = req.body?.source;
     if (typeof query !== 'string' || typeof breachName !== 'string' || !['leakcheck', 'xposedornot'].includes(source)) {
         return res.status(400).json({ error: 'A query, breach name, and supported source are required.' });
     }
@@ -89,8 +94,8 @@ app.post('/api/breach-details', async (req, res) => {
         const details = await getBreachDetails(query, breachName, source);
         res.json(details);
     } catch (error) {
-        console.error('Breach details lookup failed:', error);
-        res.status(502).json({ error: error.message || 'Could not retrieve breach details.' });
+        console.error('Breach details lookup failed:', error?.name || 'Unknown error');
+        res.status(502).json({ error: 'Could not retrieve breach details right now.' });
     }
 });
 

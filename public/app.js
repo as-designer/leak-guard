@@ -8,10 +8,14 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const targetTab = link.getAttribute('data-tab');
 
-            navLinks.forEach(l => l.classList.remove('active'));
+            navLinks.forEach(l => {
+                l.classList.remove('active');
+                l.setAttribute('aria-selected', 'false');
+            });
             tabContents.forEach(t => t.classList.remove('active'));
 
             link.classList.add('active');
+            link.setAttribute('aria-selected', 'true');
             document.getElementById(targetTab).classList.add('active');
         });
     });
@@ -122,8 +126,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(data.error || 'Scan failed.');
             }
 
-            console.log('[Raw Response] LeakCheck:', data.rawResponses?.leakCheck);
-            console.log('[Raw Response] XposedOrNot:', data.rawResponses?.xposedOrNot);
             detailContexts.account = {
                 query: data.query,
                 sources: data.sources || {},
@@ -131,10 +133,11 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             // Render Results
+            const safeQuery = escapeHtml(data.query);
             if (data.breachCount === 0) {
                 resultsContainer.innerHTML = `
           <div class="card">
-            <h3>Scan Result for: <code>${data.query}</code></h3>
+            <h3>Scan Result for: <code>${safeQuery}</code></h3>
             <p class="badge-safe">No public data breaches found! Your account looks secure.</p>
           </div>
         `;
@@ -142,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const breachListHtml = renderBreachItems(data.breaches, 'account');
                 resultsContainer.innerHTML = `
           <div class="card">
-            <h3>Scan Result for: <code>${data.query}</code></h3>
+            <h3>Scan Result for: <code>${safeQuery}</code></h3>
             <p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p>
             <ul style="margin-top: 0.75rem; padding-left: 1.25rem; color: var(--text-muted);">
               ${breachListHtml}
@@ -171,7 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Phone check failed.');
 
-            console.log('[Raw Response] LeakCheck phone:', data.rawResponse);
             detailContexts.phone = {
                 query: data.query,
                 sources: data.sources || { leakCheck: data.breaches || [], xposedOrNot: [] },
@@ -224,11 +226,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const details = await response.json();
             if (!response.ok) throw new Error(details.error || 'Could not load breach details.');
 
-            if (source === 'xposedornot') {
-                console.log('[Breach Details] XposedOrNot full analytics response:', details.analytics);
-            } else {
-                console.log('[Breach Details] LeakCheck details:', details);
-            }
             renderBreachDetails(details, source, breachDetailsTitle, breachDetailsContent);
             breachDetailsDialog.showModal();
         } catch (error) {
@@ -253,6 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     passwordBtn.addEventListener('click', async () => {
         if (!validatePassword(true)) return;
+        passwordBtn.disabled = true;
         passwordResult.className = 'section-result';
         passwordResult.textContent = 'Checking password securely...';
 
@@ -280,6 +278,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             passwordResult.className = 'section-result badge-danger';
             passwordResult.textContent = `Error: ${error.message}`;
+        } finally {
+            passwordInput.value = '';
+            passwordBtn.disabled = false;
         }
     });
 

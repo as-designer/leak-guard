@@ -3,24 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeakGuard - Threat Intelligence</title>
+  <title>LeakGuard | Breach Scanner and Password Audit</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <header>
-    <div class="logo">LeakGuard</div>
-    <nav>
-      <a href="#" class="active" data-tab="scan">Breach Scanner</a>
-      <a href="#" data-tab="about">System Transparency</a>
-    </nav>
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">LG</span>
+        <div class="brand-copy">
+          <div class="logo">LeakGuard</div>
+          <span class="brand-caption">Exposure monitor</span>
+        </div>
+      </div>
+      <nav class="primary-tabs" role="tablist" aria-label="Main navigation">
+        <a href="#scan" class="active" id="scanTab" role="tab" aria-selected="true" aria-controls="scan" data-tab="scan">Breach Scanner</a>
+        <a href="#about" id="aboutTab" role="tab" aria-selected="false" aria-controls="about" data-tab="about">About LeakGuard</a>
+      </nav>
+    </div>
   </header>
 
   <main>
     <!-- TAB 1: SCANNER -->
-    <div id="scan" class="tab-content active">
+    <div id="scan" class="tab-content active" role="tabpanel" aria-labelledby="scanTab">
       <h1>Check Your Data Leaks Instantly</h1>
-      <p class="subtitle">Check whether an email address or username appears in public breach records.</p>
+      <p class="subtitle">Check email addresses, usernames, and mobile numbers against breach records, or audit a password against known compromised passwords.</p>
       
       <div class="scan-sections">
         <div class="card scan-section">
@@ -59,16 +67,49 @@
       </div>
     </div>
 
-    <!-- TAB 2: SYSTEM TRANSPARENCY -->
-    <div id="about" class="tab-content">
-      <h1>System Transparency</h1>
-      <p class="subtitle">How LeakGuard checks public breach records while respecting your privacy.</p>
-      <div class="card">
-        <h3>Architecture & APIs</h3>
-        <p style="color: var(--text-muted); line-height: 1.6;">
-          Account lookups are checked against <strong>LeakCheck</strong> and <strong>XposedOrNot</strong>. The submitted email address or username is sent to these services to search their breach records.
-        </p>
+    <div id="about" class="tab-content about-page" role="tabpanel" aria-labelledby="aboutTab">
+      <div class="about-heading">
+        <p class="section-kicker">PRODUCT OVERVIEW</p>
+        <h1>About LeakGuard</h1>
+        <p class="subtitle">A practical way to check identifiers against public breach data and understand what a result means.</p>
       </div>
+
+      <section class="about-section">
+        <h2>What LeakGuard checks</h2>
+        <div class="about-grid">
+          <article class="about-item">
+            <span class="about-index">01</span>
+            <div>
+              <h3>Email and username</h3>
+              <p>Searches LeakCheck and XposedOrNot. Matching breach names are combined so duplicates appear once.</p>
+            </div>
+          </article>
+          <article class="about-item">
+            <span class="about-index">02</span>
+            <div>
+              <h3>Mobile number</h3>
+              <p>Searches LeakCheck and lists the breach records returned for the number.</p>
+            </div>
+          </article>
+          <article class="about-item">
+            <span class="about-index">03</span>
+            <div>
+              <h3>Password</h3>
+              <p>Creates a SHA-1 hash on the LeakGuard server, sends only its first five characters to Pwned Passwords, then checks the remaining suffix locally.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="about-section about-handling">
+        <h2>Data handling</h2>
+        <p>Email addresses, usernames, and mobile numbers are sent to the relevant lookup provider to perform the search. Passwords are sent to the LeakGuard server for hashing; the complete password hash is not sent to Pwned Passwords.</p>
+      </section>
+
+      <section class="about-section about-limits">
+        <h2>Interpreting results</h2>
+        <p>Results depend on the coverage and availability of third-party breach databases. A match means the provider associated the identifier with a listed breach; no match does not prove that an account has never been exposed.</p>
+      </section>
     </div>
   </main>
 

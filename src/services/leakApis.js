@@ -75,10 +75,6 @@ export async function checkBreaches(query) {
         sources: {
             leakCheck: [...new Set(leakCheckBreaches)],
             xposedOrNot: [...new Set(xposedBreaches)]
-        },
-        rawResponses: {
-            leakCheck: leakCheckRawResponse,
-            xposedOrNot: xposedRawResponse
         }
     };
 }
@@ -100,8 +96,7 @@ export async function checkPhoneBreaches(phone) {
         query: cleanPhone,
         breachCount: breaches.length,
         breaches,
-        sources: { leakCheck: breaches, xposedOrNot: [] },
-        rawResponse
+        sources: { leakCheck: breaches, xposedOrNot: [] }
     };
 }
 
@@ -164,8 +159,7 @@ export async function getBreachDetails(query, breachName, source) {
             name: record.name || record.Name || record.title || record.Title || breachName,
             date: breachDate,
             fields: exposedFields,
-            riskAssessment: calculateLeakCheckRisk(exposedFields, breachDate),
-            raw: record
+            riskAssessment: calculateLeakCheckRisk(exposedFields, breachDate)
         };
     }
 
@@ -204,7 +198,6 @@ export async function getBreachDetails(query, breachName, source) {
         return {
             source: 'XposedOrNot',
             breachName,
-            analytics,
             selectedBreach: {
                 breach: selected.breach || selected.name || selected.Name || breachName,
                 domain: selected.domain || '',
