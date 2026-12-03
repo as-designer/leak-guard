@@ -118,6 +118,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(data.error || 'Scan failed.');
             }
 
+            console.log('[Raw Response] LeakCheck:', data.rawResponses?.leakCheck);
+            console.log('[Raw Response] XposedOrNot:', data.rawResponses?.xposedOrNot);
+
             // Render Results
             if (data.breachCount === 0) {
                 resultsContainer.innerHTML = `
