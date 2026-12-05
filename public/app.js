@@ -35,6 +35,60 @@ document.addEventListener('DOMContentLoaded', () => {
     const accountResult = document.getElementById('accountResult');
     const passwordResult = document.getElementById('passwordResult');
     const detailContexts = {};
+    let resultsAnimation = null;
+    let latestResultsRequest = 0;
+
+    const renderResults = markup => {
+        resultsAnimation?.destroy();
+        resultsAnimation = null;
+        resultsContainer.setAttribute('aria-busy', 'false');
+        resultsContainer.innerHTML = markup;
+    };
+
+    const showResultsLoading = message => {
+        resultsAnimation?.destroy();
+        resultsAnimation = null;
+        resultsContainer.setAttribute('aria-busy', 'true');
+        resultsContainer.replaceChildren();
+
+        const loading = document.createElement('section');
+        loading.className = 'results-loading';
+        loading.setAttribute('aria-label', 'Lookup in progress');
+        const animationContainer = document.createElement('div');
+        animationContainer.className = 'results-loading-animation';
+        animationContainer.setAttribute('aria-hidden', 'true');
+        const title = document.createElement('h2');
+        title.className = 'results-loading-title';
+        title.textContent = 'Checking breach records';
+        const status = document.createElement('p');
+        status.className = 'results-loading-message';
+        status.textContent = message;
+        loading.append(animationContainer, title, status);
+        resultsContainer.append(loading);
+
+        if (window.lottie) {
+            resultsAnimation = window.lottie.loadAnimation({
+                container: animationContainer,
+                renderer: 'svg',
+                loop: true,
+                autoplay: true,
+                path: '/animations/loading.json'
+            });
+            resultsAnimation.addEventListener('data_failed', () => {
+                animationContainer.textContent = 'Animation unavailable';
+            });
+        } else {
+            animationContainer.textContent = 'Loading animation unavailable';
+        }
+    };
+
+    const beginResultsRequest = message => {
+        const requestId = ++latestResultsRequest;
+        showResultsLoading(message);
+        return requestId;
+    };
+
+    const isLatestResultsRequest = requestId => requestId === latestResultsRequest;
 
     const showValidation = (element, message) => {
         element.className = 'section-result badge-danger';
@@ -111,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        resultsContainer.innerHTML = `<p style="color: var(--text-muted);">Scanning global threat databases...</p>`;
+        const requestId = beginResultsRequest('Searching for matching account records.');
 
         try {
             const response = await fetch('/api/check', {
@@ -125,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 throw new Error(data.error || 'Scan failed.');
             }
+            if (!isLatestResultsRequest(requestId)) return;
 
             detailContexts.account = {
                 query: data.query,
@@ -135,15 +190,15 @@ document.addEventListener('DOMContentLoaded', () => {
             // Render Results
             const safeQuery = escapeHtml(data.query);
             if (data.breachCount === 0) {
-                resultsContainer.innerHTML = `
+                renderResults(`
           <div class="card">
             <h3>Scan Result for: <code>${safeQuery}</code></h3>
             <p class="badge-safe">No public data breaches found! Your account looks secure.</p>
           </div>
-        `;
+        `);
             } else {
                 const breachListHtml = renderBreachItems(data.breaches, 'account');
-                resultsContainer.innerHTML = `
+            renderResults(`
           <div class="card">
             <h3>Scan Result for: <code>${safeQuery}</code></h3>
             <p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p>
@@ -151,11 +206,13 @@ document.addEventListener('DOMContentLoaded', () => {
               ${breachListHtml}
             </ul>
           </div>
-        `;
+        `);
             }
 
         } catch (err) {
-            resultsContainer.innerHTML = `<p style="color: var(--danger);">Error: ${err.message}</p>`;
+            if (isLatestResultsRequest(requestId)) {
+                renderResults(`<p class="badge-danger">Error: ${escapeHtml(err.message)}</p>`);
+            }
         }
     });
 
@@ -163,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!validateMobile(true)) return;
         const mobile = mobileInput.value.trim();
         clearValidation(mobileResult);
-        resultsContainer.innerHTML = '<p style="color: var(--text-muted);">Checking mobile number against LeakCheck...</p>';
+        const requestId = beginResultsRequest('Searching LeakCheck for matching mobile records.');
 
         try {
             const response = await fetch('/api/check-phone', {
@@ -173,6 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Phone check failed.');
+            if (!isLatestResultsRequest(requestId)) return;
 
             detailContexts.phone = {
                 query: data.query,
@@ -181,15 +239,15 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             if (data.breachCount === 0) {
-                resultsContainer.innerHTML = `
+                renderResults(`
                     <div class="card">
                         <h3>Scan Result for: <code>${escapeHtml(data.query)}</code></h3>
                         <p class="badge-safe">No public data breaches found for this mobile number.</p>
                     </div>
-                `;
+                `);
             } else {
                 const breachListHtml = renderBreachItems(data.breaches, 'phone');
-                resultsContainer.innerHTML = `
+                renderResults(`
                     <div class="card">
                         <h3>Scan Result for: <code>${escapeHtml(data.query)}</code></h3>
                         <p class="badge-danger">Found in ${data.breachCount} unique breach(es):</p>
@@ -197,10 +255,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${breachListHtml}
                         </ul>
                     </div>
-                `;
+                `);
             }
         } catch (error) {
-            resultsContainer.innerHTML = `<p style="color: var(--danger);">Error: ${escapeHtml(error.message)}</p>`;
+            if (isLatestResultsRequest(requestId)) {
+                renderResults(`<p class="badge-danger">Error: ${escapeHtml(error.message)}</p>`);
+            }
         }
     });
 
@@ -251,8 +311,8 @@ document.addEventListener('DOMContentLoaded', () => {
     passwordBtn.addEventListener('click', async () => {
         if (!validatePassword(true)) return;
         passwordBtn.disabled = true;
-        passwordResult.className = 'section-result';
-        passwordResult.textContent = 'Checking password securely...';
+        clearValidation(passwordResult);
+        const requestId = beginResultsRequest('Checking against known compromised-password records.');
 
         try {
             const response = await fetch('/api/password', {
@@ -262,22 +322,24 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Password check failed.');
+            if (!isLatestResultsRequest(requestId)) return;
 
-            console.groupCollapsed('[Password Audit] Processing steps');
-            (data.steps || []).forEach((step, index) => {
-                console.info(`${index + 1}. ${step}`);
-            });
-            console.groupEnd();
-
-            passwordResult.className = data.isPwned
-                ? 'section-result badge-danger'
-                : 'section-result badge-safe';
-            passwordResult.textContent = data.isPwned
-                ? `Password found in breach data ${data.count} time(s). Change it immediately.`
-                : 'Password was not found in the checked breach database.';
+            renderResults(`
+                <article class="card audit-result-card">
+                    <p class="section-kicker">PASSWORD AUDIT</p>
+                    <h2>${data.isPwned ? 'This password has appeared in breach data' : 'No match found in this password database'}</h2>
+                    <p class="${data.isPwned ? 'badge-danger' : 'badge-safe'}">
+                        ${data.isPwned
+                            ? `Found ${Number(data.count).toLocaleString()} time(s). Change it anywhere you use it.`
+                            : 'No known matches were returned for this password.'}
+                    </p>
+                    <p class="result-explanation">Your password is not shown here. Only the first five characters of its SHA-1 hash were sent to the lookup service; the remainder was compared locally.</p>
+                </article>
+            `);
         } catch (error) {
-            passwordResult.className = 'section-result badge-danger';
-            passwordResult.textContent = `Error: ${error.message}`;
+            if (isLatestResultsRequest(requestId)) {
+                renderResults(`<p class="badge-danger">Password audit failed: ${escapeHtml(error.message)}</p>`);
+            }
         } finally {
             passwordInput.value = '';
             passwordBtn.disabled = false;

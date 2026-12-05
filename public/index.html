@@ -60,7 +60,7 @@
 
       </div>
 
-      <div id="resultsContainer">
+      <div id="resultsContainer" aria-live="polite" aria-busy="false">
         <div class="card" style="text-align: center; color: var(--text-muted);">
           Enter your details above to initiate a live scan.
         </div>
@@ -95,7 +95,7 @@
             <span class="about-index">03</span>
             <div>
               <h3>Password</h3>
-              <p>Creates a SHA-1 hash on the LeakGuard server, sends only its first five characters to Pwned Passwords, then checks the remaining suffix locally.</p>
+              <p>Creates a SHA-1 hash on the LeakGuard website, sends only its first five characters to Pwned Passwords, then checks the remaining suffix locally.</p>
             </div>
           </article>
         </div>
@@ -103,7 +103,7 @@
 
       <section class="about-section about-handling">
         <h2>Data handling</h2>
-        <p>Email addresses, usernames, and mobile numbers are sent to the relevant lookup provider to perform the search. Passwords are sent to the LeakGuard server for hashing; the complete password hash is not sent to Pwned Passwords.</p>
+        <p>Email addresses, usernames, and mobile numbers are sent to the relevant lookup provider to perform the search. Passwords are hashed locally; the complete password hash is not sent to Pwned Passwords.</p>
       </section>
 
       <section class="about-section about-limits">
@@ -125,6 +125,7 @@
     <div id="breachDetailsContent" class="breach-dialog-content"></div>
   </dialog>
 
+  <script src="/vendor/lottie/lottie.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

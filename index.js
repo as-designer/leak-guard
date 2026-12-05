@@ -13,6 +13,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 app.use(express.json({ limit: '16kb' }));
+app.use('/vendor/lottie', express.static(path.join(__dirname, 'node_modules/lottie-web/build/player')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/healthz', (req, res) => {
