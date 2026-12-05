@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="vanta-background" aria-hidden="true"></div>
 
   <header>
     <div class="topbar-inner">
@@ -52,7 +53,7 @@
         <div class="card scan-section password-section">
           <label for="passwordInput">Password</label>
           <div class="input-action-row">
-            <input type="password" id="passwordInput" placeholder="Enter password" autocomplete="current-password">
+            <input type="password" id="passwordInput" placeholder="Enter password" autocomplete="off">
             <button type="button" id="passwordBtn">Check Password</button>
           </div>
           <p id="passwordResult" class="section-result"></p>
@@ -125,6 +126,32 @@
     <div id="breachDetailsContent" class="breach-dialog-content"></div>
   </dialog>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.birds.min.js"></script>
+  <script>
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.VANTA?.BIRDS) {
+      window.leakGuardBackground = window.VANTA.BIRDS({
+        el: '#vanta-background',
+        mouseControls: true,
+        touchControls: true,
+        gyroControls: false,
+        minHeight: 200,
+        minWidth: 200,
+        scale: 1,
+        scaleMobile: 1,
+        backgroundColor: 0x0b0f19,
+        color1: 0x20e3d2,
+        color2: 0x55a7ff,
+        birdSize: 1.1,
+        wingSpan: 22,
+        speedLimit: 5,
+        separation: 80,
+        alignment: 42,
+        cohesion: 42,
+        quantity: 3
+      });
+    }
+  </script>
   <script src="/vendor/lottie/lottie.min.js"></script>
   <script src="app.js"></script>
 </body>

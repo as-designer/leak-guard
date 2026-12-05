@@ -25,6 +25,18 @@ body {
     color: var(--text-main);
 }
 
+#vanta-background {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#vanta-background canvas {
+    opacity: 0.72;
+}
+
 header {
     position: sticky;
     top: 0;
@@ -129,6 +141,8 @@ nav.primary-tabs a:focus-visible,
 }
 
 main {
+    position: relative;
+    z-index: 1;
     flex: 1;
     width: 100%;
     max-width: 900px;
@@ -507,6 +521,8 @@ p.subtitle {
 }
 
 footer {
+    position: relative;
+    z-index: 1;
     padding: 1.5rem;
     border-top: 1px solid var(--border-color);
     color: var(--text-muted);
